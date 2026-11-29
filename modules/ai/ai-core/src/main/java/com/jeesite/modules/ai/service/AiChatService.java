@@ -5,6 +5,7 @@
 package com.jeesite.modules.ai.service;
 
 import com.jeesite.common.collect.ListUtils;
+import com.jeesite.common.config.Global;
 import com.jeesite.common.entity.Page;
 import com.jeesite.common.idgen.IdGen;
 import com.jeesite.common.io.FileUtils;
@@ -37,6 +38,7 @@ import org.springframework.ai.chat.messages.UserMessage;
 import org.springframework.ai.chat.model.ChatResponse;
 import org.springframework.ai.chat.model.Generation;
 import org.springframework.ai.content.Media;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.core.io.FileSystemResource;
 import org.springframework.http.MediaType;
 import org.springframework.transaction.annotation.Transactional;
@@ -45,10 +47,12 @@ import reactor.core.publisher.Flux;
 import reactor.core.publisher.Sinks;
 
 import java.io.File;
+import java.time.Duration;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
+import java.util.concurrent.TimeoutException;
 import java.util.concurrent.atomic.AtomicReference;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
@@ -63,17 +67,15 @@ import java.util.regex.Pattern;
  */
 public class AiChatService extends CrudService<AiChatDao, AiChat> {
 
+	/** 隐藏上下文的起始标记（如前端附带的可填写表单字段结构） */
+	public static final String AI_HIDDEN_CONTEXT_MARK = "=== AI_HIDDEN_CONTEXT ===";
+
 	/** 聊天会话上传图片的业务类型，用于关联、读取多模态识图文件 */
 	public static final String BIZ_TYPE_CHAT = "ai-agent-chat";
-	/**
-	 * 隐藏上下文的起始标记（如前端附带的可填写表单字段结构）。
-	 * 标记独占一行，前端以「换行 + 标记」拼接，后端按同样形式裁剪，
-	 * 不会像「两个换行」那样误伤用户正文里的空行；
-	 * 与前端 AI_HIDDEN_CONTEXT_MARK（ai-lib/components/ChatMessage/agentStream.ts）保持一致。
-	 */
-	public static final String HIDDEN_CONTEXT_MARK = "=== AI_HIDDEN_CONTEXT ===";
+
 	/** 对话类型：文本 */
 	public static final String CHAT_TYPE_TEXT = "text";
+
 	/** 参与上下文的历史消息最大条数 */
 	public static final int MAX_HISTORY_SIZE = 20;
 
@@ -85,6 +87,9 @@ public class AiChatService extends CrudService<AiChatDao, AiChat> {
 
 	/** 单次回复最多补发到正文的工具图片数（避免一次生成过多图片刷屏） */
 	public static final int MAX_TOOL_IMAGE_SIZE = 5;
+
+	/** 流式输出空闲超时默认值（秒）：超过该时间没有任何分片即判定上游假死并终止本轮输出 */
+	public static final int DEFAULT_STREAM_IDLE_TIMEOUT = 300;
 
 	protected final AiAgentService aiAgentService;
 	protected final AiChatMessageService aiChatMessageService;
@@ -99,6 +104,14 @@ public class AiChatService extends CrudService<AiChatDao, AiChat> {
 	public void setToolConfirmService(AiToolConfirmHandler toolConfirmService) {
 		this.toolConfirmService = toolConfirmService;
 	}
+
+	/**
+	 * 流式输出空闲超时秒数（application.yml：ai.stream.idleTimeout，0 表示不限制）
+	 * <p>
+	 * 空值表示未配置，回退 jeesite.properties 的项目配置，再回退默认值。
+	 */
+	@Value("${ai.stream.idleTimeout:}")
+	private String streamIdleTimeout;
 
 	/**
 	 * 构造注入
@@ -457,7 +470,7 @@ public class AiChatService extends CrudService<AiChatDao, AiChat> {
 		aiChatMessage.setConvId(conversationId);
 		// 前端可能在消息末尾附加隐藏上下文（如可填写表单的字段结构），用特殊标记分隔：
 		// 只把标记之前的用户原文保存为消息内容，完整内容用于模型推理，避免说明文字入库
-		int markIndex = message.indexOf("\n" + HIDDEN_CONTEXT_MARK);
+		int markIndex = message.indexOf("\n" + AI_HIDDEN_CONTEXT_MARK);
 		if (markIndex > -1) {
 			aiChatMessage.setMsgText(StringUtils.trim(message.substring(0, markIndex)));
 			aiChatMessage.setMsgFullText(message);
@@ -553,7 +566,7 @@ public class AiChatService extends CrudService<AiChatDao, AiChat> {
 		}
 		if (StringUtils.isNotBlank(context)) {
 			userText = StringUtils.defaultString(userMessage.getMsgText())
-					+ "\n" + HIDDEN_CONTEXT_MARK + "\n" + context;
+					+ "\n" + AI_HIDDEN_CONTEXT_MARK + "\n" + context;
 		}
 		if (!messages.isEmpty() && messages.get(messages.size() - 1) instanceof UserMessage) {
 			UserMessage.Builder builder = UserMessage.builder().text(userText);
@@ -627,15 +640,31 @@ public class AiChatService extends CrudService<AiChatDao, AiChat> {
 				.map(response -> AiReasoningContent.normalize(response, reasoning))
 				.doOnNext(response -> reasoningRef.set(reasoning.toString()));
 		});
-		return mergeToolEvents(flux, runId, eventRef)
-			// 配置类异常转为可读提示（如工具名称重复），避免前端只显示通用错误
+		Flux<ChatResponse> merged = mergeToolEvents(flux, runId, eventRef);
+		// 空闲超时：上游长时间没有任何分片（模型连接假死、provider 侧中断但连接不断开）时主动终止。
+		// 没有这道保护，SSE 会一直挂着既不结束也不报错，前端只能一直等到它自己的超时
+		int idleTimeout = getStreamIdleTimeout();
+		if (idleTimeout > 0) {
+			merged = merged.timeout(Duration.ofSeconds(idleTimeout));
+		}
+		return merged
+			// 异常转为可读提示，避免前端只显示通用错误：
+			//  - 空闲超时（TimeoutException）的原始信息对用户没有意义；
+			//  - 配置类异常（如工具名称重复）需要指出具体原因
 			.onErrorMap(e -> {
+				if (e instanceof TimeoutException) {
+					return new ServiceException(Global.getText("模型响应超时，长时间未收到数据，请稍后重试"), e);
+				}
 				String message = e.getMessage();
 				if (message != null && message.contains("Multiple tools with the same name")) {
 					return new ServiceException("工具名称重复，请在智能体中去掉重复选择的工具或 MCP 服务", e);
 				}
 				return e;
 			})
+			// 流中断（模型连接被断开、provider 异常、上游超时等）留下可定位的日志，
+			// 否则前端只表现为「输出到一半就停了」，无从排查
+			.doOnError(e -> logger.error("AI 流式输出中断：runId={}，conversationId={}，{}", runId, conversationId,
+					e.getMessage(), e))
 			.doOnNext(response -> {
 				String text = getOutputText(response);
 				// 工具事件分片的正文是带标记的事件载荷，不能计入回答内容。
@@ -737,16 +766,46 @@ public class AiChatService extends CrudService<AiChatDao, AiChat> {
 						toolConfirmService != null ? "已注入" : "未注入（不会出现确认框）");
 			}
 			// 手动订阅：模型流在异步线程执行，需把事件上下文与登录会话一起写入上游上下文；
-			// 分片统一通过 emitResponse 串行写入，与工具事件共用同一把锁避免并发丢数据
+			// 分片统一通过 emitResponse 串行写入，与工具事件共用同一把锁避免并发丢数据。
+			// 结束信号同样交给事件上下文串行写入并重试：unicast sink 并发写入时
+			// tryEmitComplete/tryEmitError 只是返回失败而不抛异常，静默失败会导致
+			// 下游 SSE 永远不结束（既没有 finish_reason，也没有 [DONE]），前端表现为卡死
 			Disposable disposable = source
 					.contextWrite(AiToolContextUtils.contextWrite())
 					.contextWrite(AiToolEventUtils.eventWrite(eventContext))
-					.subscribe(eventContext::emitResponse, sink::tryEmitError, sink::tryEmitComplete);
+					.subscribe(eventContext::emitResponse, eventContext::emitError, eventContext::emitComplete);
 			// 流结束（完成、异常、取消）时移除注册，避免内存泄漏
 			return sink.asFlux()
 					.doOnCancel(disposable::dispose)
 					.doFinally(signal -> AiToolEventRegistry.remove(runId));
 		});
+	}
+
+	/**
+	 * 流式输出空闲超时秒数
+	 * <p>
+	 * 超过该时间没有任何分片（模型输出与工具事件都算）即视为上游假死，主动中断本轮输出，
+	 * 由 {@code toSse} 下发错误分片并补上结束标记，避免 SSE 永久挂起。
+	 * <p>
+	 * 配置项 {@code ai.stream.idleTimeout}（秒，默认 {@value #DEFAULT_STREAM_IDLE_TIMEOUT}，配置 0 表示不限制）。
+	 * 等待用户确认或回答期间的静默由工具事件上下文的保活分片刷新计时，不会触发该超时；
+	 * 执行时间很长的工具（如生图）可适当调大。
+	 * @return 超时秒数
+	 */
+	protected int getStreamIdleTimeout() {
+		String value = StringUtils.trimToNull(streamIdleTimeout);
+		if (value == null) {
+			value = StringUtils.trimToNull(Global.getConfig("ai.stream.idleTimeout"));
+		}
+		if (value == null) {
+			return DEFAULT_STREAM_IDLE_TIMEOUT;
+		}
+		try {
+			int timeout = Integer.parseInt(value);
+			return timeout >= 0 ? timeout : DEFAULT_STREAM_IDLE_TIMEOUT;
+		} catch (NumberFormatException e) {
+			return DEFAULT_STREAM_IDLE_TIMEOUT;
+		}
 	}
 
 	/**

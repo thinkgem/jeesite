@@ -50,69 +50,13 @@ import java.util.Set;
  * 其它参数通过 {@code options} 配置：
  * <ul>
  *   <li>options.qaPromptTemplate：知识库问答提示词模板，须包含 {question_answer_context} 占位符，
- *       可用 {query} 引用用户问题，为空则使用 {@link #DEFAULT_QA_PROMPT_TEMPLATE}</li>
+ *       可用 {query} 引用用户问题，为空则使用 {@link AiVectorUtils#DEFAULT_QA_PROMPT_TEMPLATE}</li>
  *   <li>options.todoWrite：是否开启任务计划工具（把多步骤任务拆成任务清单并实时下发进度）</li>
  * </ul>
  * @author ThinkGem
  * @version 2026-11-14
  */
 public class AiAgentService extends CrudService<AiAgentDao, AiAgent> {
-
-	/**
-	 * 开启任务计划工具（options.todoWrite）时追加的系统提示词
-	 * <p>
-	 * 模型默认很少主动调用 {@code todo_write}，不引导则前端任务清单始终为空。
-	 */
-	public static final String TODO_WRITE_PROMPT = """
-
-			任务规划要求：
-			1. 需求包含 2 个及以上步骤、或需要连续调用 2 次以上工具、或涉及多个文件 / 多个子任务时，
-			   第一轮回答必须先用 todo_write 建立任务清单，再开始执行；
-			   计划必须通过 todo_write 外化，不要只在深度思考内容里规划；
-			2. 即使多个操作可以在同一轮并行调用（例如同时查用户、查时间、改状态），也要先把它们写成任务清单；
-			3. 任务是「工作单元」，不等于一次工具调用：一个任务可能包含多次工具调用、分析推理、查询确认，
-			   也可能不需要调用任何工具（例如梳理方案、汇总结论），不要为每次工具调用新建任务；
-			4. 任务之间可以有先后依赖和中断（例如中途等用户选择方向、等待确认），中断恢复后继续推进未完成的任务；
-			5. 开始某项任务前，调用 todo_write 把该任务改为 in_progress，同一时刻最多只保留一个 in_progress；
-			6. 该任务的全部工作都完成后再改为 completed，不要因为调用了一次工具就标记完成，也不要把多项攒到最后一次性更新；
-			7. 任务受阻或不再需要时标记 cancelled，并在回答里说明原因；
-			8. 每次提交完整的任务列表（含已完成项），不要只提交本次变更的项；
-			9. 简单的单步问答不要建任务清单。
-			""";
-
-	/**
-	 * 任务方向确认的引导提示词（模型可调用 ask_user 向用户提问时追加）
-	 */
-	public static final String ASK_USER_PROMPT = """
-
-			任务方向确认：遇到下列任一情况，必须先用 ask_user 与用户确认，不得自行假设后直接执行：
-			1. 存在多个明显不同的方向或方案（改哪个对象、做哪个范围、用哪种实现），选错代价明显；
-			2. 缺少推进必需的关键信息（对象、范围、环境、数据源、时间范围），且无法从上下文或历史消息推断；
-			3. 操作有破坏性或不可逆（删除、覆盖、批量修改、发布上线、变更权限）；
-			4. 需求内部矛盾，或与现有实现冲突，需要用户取舍。
-
-			以下情况不要提问：能从上下文推断、有明确默认值、单步且影响很小的改动。
-
-			提问方式：
-			- 必须调用 ask_user 工具，不要在回答正文里直接向用户发问，否则界面无法显示可选项；
-			- header 用一句话说清要用户决定什么；question 简要说明各选项差异；
-			- options 给 2-4 个，label 必填且互斥，description 说明该选项的影响或后果；
-			- allowCustom 保持 true，允许用户自由补充；
-			- 用户回答后按选择执行，不要重复询问同一个问题。
-			""";
-
-	/**
-	 * 知识库问答默认提示词模板（{question_answer_context} 为检索到的参考资料，{query} 为用户问题）
-	 */
-	public static final String DEFAULT_QA_PROMPT_TEMPLATE = """
-			你是一个智能助手，可以基于以下参考资料回答用户的问题。
-			如果参考资料中没有相关信息，请明确告知用户，不要编造内容。
-
-			参考资料：
-			{question_answer_context}
-
-			问题：{query}
-			""";
 
 	protected final AiAgentToolService aiAgentToolService;
 	protected final AiAgentMcpService aiAgentMcpService;
@@ -164,11 +108,11 @@ public class AiAgentService extends CrudService<AiAgentDao, AiAgent> {
 		String systemPrompt = StringUtils.defaultString(aiAgent.getSystemPrompt());
 		// 开启任务计划工具时追加引导：模型默认很少主动调用 todo_write，不引导则任务清单永远是空的
 		if (isTodoWriteEnabled(aiAgent)) {
-			systemPrompt = systemPrompt + TODO_WRITE_PROMPT;
+			systemPrompt = systemPrompt + AiTodoWriteTool.SYSTEM_PROMPT;
 		}
 		// 流式对话注册了提问工具，追加引导，避免模型在方向不明时直接猜测执行
 		if (StringUtils.isNotBlank(runId)) {
-			systemPrompt = systemPrompt + ASK_USER_PROMPT;
+			systemPrompt = systemPrompt + AiAskUserTool.SYSTEM_PROMPT;
 		}
 		if (StringUtils.isNotBlank(systemPrompt)) {
 			builder.defaultSystem(systemPrompt);
@@ -500,12 +444,12 @@ public class AiAgentService extends CrudService<AiAgentDao, AiAgent> {
 		Map<String, Object> options = aiAgent == null ? null : aiAgent.getOptionMap();
 		String template = options == null ? null : ObjectUtils.toString(options.get("qaPromptTemplate"));
 		if (StringUtils.isBlank(template)) {
-			return DEFAULT_QA_PROMPT_TEMPLATE;
+			return AiVectorUtils.DEFAULT_QA_PROMPT_TEMPLATE;
 		}
 		if (!template.contains("{question_answer_context}")) {
 			logger.warn("智能体 {} 的知识库提示词缺少 question_answer_context 占位符，已使用默认模板",
 					aiAgent.getId());
-			return DEFAULT_QA_PROMPT_TEMPLATE;
+			return AiVectorUtils.DEFAULT_QA_PROMPT_TEMPLATE;
 		}
 		return template;
 	}

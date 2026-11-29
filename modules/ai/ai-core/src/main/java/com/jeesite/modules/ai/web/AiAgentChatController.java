@@ -18,7 +18,6 @@ import com.jeesite.modules.ai.response.AiChatCompletion;
 import com.jeesite.modules.ai.service.AiAgentService;
 import com.jeesite.modules.ai.service.AiChatMessageService;
 import com.jeesite.modules.ai.service.AiChatService;
-import com.jeesite.modules.ai.service.AiToolConfirmService;
 import com.jeesite.modules.ai.utils.AiModelUtils;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
@@ -48,9 +47,6 @@ public class AiAgentChatController extends BaseController {
 
 	@Autowired
 	private AiChatService aiChatService;
-
-	@Autowired
-	private AiToolConfirmService aiToolConfirmService;
 
 	/**
 	 * 对话消息列表（消息表）
@@ -221,71 +217,6 @@ public class AiAgentChatController extends BaseController {
 	}
 
 	/**
-	 * 工具执行确认（用户对「等待确认」的工具调用提交决策）
-	 * <p>
-	 * 工具执行在流式响应的异步线程中挂起等待，本接口只负责唤醒，SSE 连接保持不中断，
-	 * 因此返回 {@code continue: false}（表示前端无需再发起新的对话请求）。
-	 * @param runId 本轮运行编号（confirm_required 事件下发）
-	 * @param toolCallId 工具调用编号
-	 * @param decision 决策：once 本次运行、always 始终运行、deny 拒绝
-	 */
-	@PostMapping("confirm")
-	public String confirm(String runId, String toolCallId, String decision) {
-		if (StringUtils.isBlank(runId) || StringUtils.isBlank(toolCallId)) {
-			throw new ServiceException("确认参数不完整");
-		}
-		if (!aiToolConfirmService.confirm(runId, toolCallId, decision)) {
-			throw new ServiceException("该确认已超时或已处理，请等待本轮对话结束");
-		}
-		Map<String, Object> data = MapUtils.newHashMap();
-		data.put("continue", Boolean.FALSE);
-		return renderResult(Global.TRUE, text("已提交"), data);
-	}
-
-	/**
-	 * 工具确认配置：是否开启执行前确认（ai.tool.confirmMode 不为 none）
-	 * <p>
-	 * 未开启时工具调用不会产生确认请求，「工具确认设置」入口没有意义，前端不显示。
-	 */
-	@GetMapping("toolConfirm/config")
-	public String toolConfirmConfig() {
-		Map<String, Object> data = MapUtils.newHashMap();
-		data.put("confirmMode", aiToolConfirmService.getConfirmMode());
-		data.put("confirmEnabled", aiToolConfirmService.isConfirmEnabled());
-		return renderResult(Global.TRUE, text(""), data);
-	}
-
-	/**
-	 * 当前用户已允许「始终运行」的工具编码列表
-	 */
-	@GetMapping("toolConfirm/list")
-	public List<String> toolConfirmList() {
-		return aiToolConfirmService.getAlwaysAllowTools();
-	}
-
-	/**
-	 * 撤销某个工具的「始终运行」，恢复为执行前确认
-	 * @param toolCode 工具编码
-	 */
-	@PostMapping("toolConfirm/remove")
-	public String toolConfirmRemove(String toolCode) {
-		if (StringUtils.isBlank(toolCode)) {
-			throw new ServiceException("请指定工具编码");
-		}
-		boolean removed = aiToolConfirmService.removeAlwaysAllow(toolCode);
-		return renderResult(Global.TRUE, text(removed ? "已恢复执行前确认" : "该工具未设置始终运行"), removed);
-	}
-
-	/**
-	 * 撤销当前用户全部「始终运行」
-	 */
-	@PostMapping("toolConfirm/clear")
-	public String toolConfirmClear() {
-		int count = aiToolConfirmService.clearAlwaysAllow();
-		return renderResult(Global.TRUE, text("已恢复执行前确认：" + count + " 个工具"), count);
-	}
-
-	/**
 	 * 重新生成回复（流式输出），输出格式与 {@link #completions} 一致
 	 * <p>
 	 * 会删除该回复及其之后的对话，基于其父用户消息及之前的历史重新回答。
@@ -315,14 +246,44 @@ public class AiAgentChatController extends BaseController {
 
 	/**
 	 * 包装为 SSE 事件流，并按 OpenAI v1 协议在末尾追加 {@code data: [DONE]} 结束标记
+	 * <p>
+	 * 流中途异常（模型连接被断开、响应超时、工具执行异常等）时响应头已提交，无法再改 HTTP 状态码，
+	 * 这里改为在流内下发一条 {@code type: "error"} 分片，保证前端能拿到原因并正常收尾，
+	 * 避免出现「没有 finish_reason、也没有 [DONE]」的无解释截断。
 	 * @param chunks OpenAI 兼容的流式分片
 	 * @author ThinkGem
 	 */
 	private Flux<ServerSentEvent<?>> toSse(Flux<AiChatCompletion> chunks) {
-		Flux<ServerSentEvent<?>> body = chunks.map(chunk -> (ServerSentEvent<?>) ServerSentEvent.builder(chunk).build());
+		// 流中途异常（模型连接被断开、响应超时、工具执行异常等）时响应头已提交，无法再改 HTTP 状态码，
+		// 这里在转成 SSE 之前就地补一条 type: "error" 分片，保证前端能拿到原因并正常收尾。
+		// 注意：兜底必须放在 AiChatCompletion 这一层。ServerSentEvent<?> 的通配符在链式调用中
+		// 会产生不同的捕获变量（capture of ?），map 的类型参数无法统一，编译会报「不兼容的上限」
+		Flux<AiChatCompletion> body = chunks.onErrorResume(e -> {
+			String errorMessage = getStreamErrorMessage(e);
+			logger.error("AI 流式响应中断：{}", errorMessage, e);
+			return Flux.just(AiChatCompletion.ofError(errorMessage));
+		});
+		Flux<ServerSentEvent<?>> events = body
+				.map(chunk -> (ServerSentEvent<?>) ServerSentEvent.builder(chunk).build());
 		// 结束标记为字符串类型，先按通配类型持有，避免 concatWith 泛型下限冲突
 		ServerSentEvent<?> done = ServerSentEvent.builder("[DONE]").build();
-		return body.concatWith(Flux.just(done));
+		return events.concatWith(Flux.just(done));
+	}
+
+	/**
+	 * 流式响应中断的错误信息：业务异常直接用其提示，其它异常统一给出可读文案并附原始原因
+	 * @param e 中断原因
+	 */
+	private String getStreamErrorMessage(Throwable e) {
+		if (e instanceof ServiceException) {
+			return StringUtils.defaultIfBlank(e.getMessage(), text("响应异常"));
+		}
+		String message = e == null ? null : e.getMessage();
+		if (StringUtils.isBlank(message)) {
+			return text("响应异常，请稍后重试");
+		}
+		// 精简常见的技术前缀，前端展示更易读
+		return text("响应异常") + "：" + message;
 	}
 
 }
