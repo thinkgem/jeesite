@@ -164,8 +164,6 @@ export function useAiAgentChat(options: UseAiAgentChatOptions = {}) {
       this.agentList = agentRes?.list || [];
       this.modelList = modelRes || [];
       await this.selectAgent(agentId ?? this.agentId);
-      // 工具确认配置：不阻塞聊天，加载失败时按未开启处理（不显示设置入口）
-      this.loadToolConfirmConfig();
     },
 
     // 重新加载智能体列表（编辑智能体后同步）
@@ -550,107 +548,6 @@ export function useAiAgentChat(options: UseAiAgentChatOptions = {}) {
         await messageApi?.regenerateMessage?.(params);
       } finally {
         this.loading = false;
-      }
-    },
-
-    /**
-     * 工具执行确认
-     * 工具在后端流式响应的异步线程中挂起，本接口只负责唤醒，SSE 连接不中断，
-     * 后续事件继续由原流式请求推送，前端无需重新发起对话
-     */
-    async handleToolConfirm(data: Recordable) {
-      const step = data?.step;
-      const decision = data?.decision;
-      const index = Number(data?.index ?? -1);
-      const message = index >= 0 ? this.messages[index] : undefined;
-      if (!step || !decision || !message || this.confirmLoadingStepId) {
-        return;
-      }
-      this.confirmLoadingStepId = step.stepId;
-      try {
-        await aiAgentChatConfirm({ runId: message.runId, toolCallId: step.toolCallId, decision });
-        // 回写状态：拒绝置为已拒绝，其余回到运行中等待工具结果
-        step.status = decision === 'deny' ? 'rejected' : 'running';
-        step.endedAt = decision === 'deny' ? Date.now() : undefined;
-      } catch {
-        // 提交失败回滚为待确认，允许用户重新选择
-        step.status = 'waiting_confirm';
-        message.status = 'waiting_confirm';
-        showMessage(t('确认失败，请稍后重试'));
-      } finally {
-        this.confirmLoadingStepId = '';
-      }
-    },
-
-    // 任务方向确认：提交用户选择，后端唤醒等待中的 ask_user 工具
-    async handleAskAnswer(data: Recordable) {
-      const ask = data?.ask;
-      const answer = data?.answer;
-      if (!ask || !answer || this.askAnswerLoading) {
-        return;
-      }
-      this.askAnswerLoading = true;
-      try {
-        await aiAgentChatConfirm({ runId: ask.runId, toolCallId: ask.questionId, decision: answer });
-        // 提交成功后移除卡片，避免用户重复提交
-        const index = Number(data?.index ?? -1);
-        const message = index >= 0 ? this.messages[index] : undefined;
-        if (message) {
-          message.askUser = undefined;
-        }
-      } catch {
-        showMessage(t('提交失败，请稍后重试'));
-      } finally {
-        this.askAnswerLoading = false;
-      }
-    },
-
-    // 工具确认配置：后端开启执行前确认（ai.tool.confirmMode 不为 none）时才显示设置入口
-    async loadToolConfirmConfig() {
-      try {
-        const res = await aiAgentChatToolConfirmConfig();
-        this.toolConfirmEnabled = !!res?.confirmEnabled;
-      } catch {
-        this.toolConfirmEnabled = false;
-      }
-    },
-
-    // 工具确认设置：列出当前用户已允许「始终运行」的工具
-    async handleToolConfirmSetting() {
-      this.toolConfirmOpen = true;
-      await this.loadAlwaysAllowTools();
-    },
-
-    async loadAlwaysAllowTools() {
-      this.toolConfirmLoading = true;
-      try {
-        this.alwaysAllowTools = (await aiAgentChatToolConfirmList()) || [];
-      } catch {
-        this.alwaysAllowTools = [];
-      } finally {
-        this.toolConfirmLoading = false;
-      }
-    },
-
-    // 撤销单个工具的「始终运行」，下次执行前重新询问
-    async handleRemoveAlwaysAllow(toolCode: string) {
-      try {
-        await aiAgentChatToolConfirmRemove({ toolCode });
-        showMessage(t('已恢复执行前确认'));
-        await this.loadAlwaysAllowTools();
-      } catch {
-        showMessage(t('操作失败，请稍后重试'));
-      }
-    },
-
-    // 撤销当前用户全部「始终运行」
-    async handleClearAlwaysAllow() {
-      try {
-        await aiAgentChatToolConfirmClear();
-        showMessage(t('已全部恢复执行前确认'));
-        await this.loadAlwaysAllowTools();
-      } catch {
-        showMessage(t('操作失败，请稍后重试'));
       }
     },
   });

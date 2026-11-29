@@ -47,8 +47,6 @@
       :confirmLoadingStepId="chat.confirmLoadingStepId"
       v-model:loading="chat.loading"
       @regenerate="(data) => chat.handleRegenerate(data)"
-      @tool-confirm="(data) => chat.handleToolConfirm(data)"
-      @ask-answer="(data) => chat.handleAskAnswer(data)"
     >
       <!-- 消息动作扩展：如「填充到表单」 -->
       <template #msgActionLeftAfter="data">

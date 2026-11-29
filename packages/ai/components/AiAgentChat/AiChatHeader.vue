@@ -20,18 +20,6 @@
     <div class="ml-2 mr-10 text-sm c-gray-5 truncate">
       {{ chat.currentAgent?.agentIntro || t('暂无简介') }}
     </div>
-    <!-- 工具确认设置：后端开启执行前确认（confirmMode）时才显示 -->
-    <Button
-      v-if="chat.toolConfirmEnabled"
-      class="ml-auto shrink-0"
-      type="text"
-      size="small"
-      :title="t('工具确认设置')"
-      :disabled="!chat.agentId"
-      @click="chat.handleToolConfirmSetting()"
-    >
-      <Icon icon="i-ant-design:safety-certificate-outlined" />
-    </Button>
     <!-- 编辑当前智能体 -->
     <Button
       class="shrink-0"
@@ -45,30 +33,6 @@
     >
       <Icon icon="i-ant-design:edit-outlined" />
     </Button>
-
-    <!-- 工具确认设置：已选择「始终运行」的工具可恢复为每次确认 -->
-    <Modal v-model:open="chat.toolConfirmOpen" :title="t('工具确认设置')" :footer="null" :width="460" :zIndex="2100">
-      <div class="text-xs c-gray-5 mb-2">
-        {{ t('以下工具已选择「始终运行」，执行时不再询问；可随时恢复为执行前确认。') }}
-      </div>
-      <div v-if="chat.toolConfirmLoading" class="py-4 text-center c-gray-5">{{ t('加载中') }}...</div>
-      <div v-else-if="chat.alwaysAllowTools.length == 0" class="py-4 text-center c-gray-5">
-        {{ t('暂无已允许始终运行的工具') }}
-      </div>
-      <div
-        v-for="tool in chat.alwaysAllowTools"
-        :key="tool"
-        class="flex items-center justify-between py-1.5 border-b border-gray-1"
-      >
-        <code class="text-xs c-gray-7">{{ tool }}</code>
-        <Button size="small" @click="chat.handleRemoveAlwaysAllow(tool)">{{ t('恢复确认') }}</Button>
-      </div>
-      <div v-if="chat.alwaysAllowTools.length > 0" class="mt-3 flex justify-between items-center">
-        <span class="text-xs c-gray-5">{{ t('恢复后，该工具下次执行前会重新询问。') }}</span>
-        <Button size="small" danger @click="chat.handleClearAlwaysAllow()">{{ t('全部恢复确认') }}</Button>
-      </div>
-    </Modal>
-
     <!-- 编辑智能体抽屉 -->
     <InputForm @register="registerAgentDrawer" @success="handleAgentFormSuccess" />
   </div>
