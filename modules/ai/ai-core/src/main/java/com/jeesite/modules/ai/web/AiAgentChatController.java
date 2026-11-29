@@ -107,6 +107,11 @@ public class AiAgentChatController extends BaseController {
 			if (taskList != null) {
 				item.put("taskList", taskList);
 			}
+			// 执行块顺序（元数据 JSON），前端按原顺序回显「思考 → 工具 → 正文」多阶段过程
+			List<Map<String, Object>> segments = aiChatService.getChatMessageSegments(aiChatMessage);
+			if (segments != null) {
+				item.put("segments", segments);
+			}
 			list.add(item);
 		}
 		return list;

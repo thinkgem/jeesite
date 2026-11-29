@@ -5,11 +5,13 @@
 package com.jeesite.modules.ai.service;
 
 import com.jeesite.common.collect.ListUtils;
+import com.jeesite.common.collect.MapUtils;
 import com.jeesite.common.config.Global;
 import com.jeesite.common.entity.Page;
 import com.jeesite.common.idgen.IdGen;
 import com.jeesite.common.io.FileUtils;
 import com.jeesite.common.lang.DateUtils;
+import com.jeesite.common.lang.ObjectUtils;
 import com.jeesite.common.lang.StringUtils;
 import com.jeesite.common.mybatis.mapper.query.QueryType;
 import com.jeesite.common.service.CrudService;
@@ -53,6 +55,7 @@ import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.TimeoutException;
+import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicReference;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
@@ -628,6 +631,10 @@ public class AiChatService extends CrudService<AiChatDao, AiChat> {
 		AtomicReference<Map<String, Object>> usageRef = new AtomicReference<>();
 		// 深度思考内容（跨分片累积），流结束时保存到消息的思考内容字段，供历史消息回显
 		AtomicReference<String> reasoningRef = new AtomicReference<>(StringUtils.EMPTY);
+		// 已记录的思考内容长度：思考分片按偏移量记入执行块，历史消息据此还原多阶段顺序
+		AtomicInteger reasoningLengthRef = new AtomicInteger();
+		// 执行块顺序（思考 / 工具 / 正文 / 任务）：按实际发生顺序记录，历史消息按此顺序渲染
+		List<Map<String, Object>> segments = ListUtils.newArrayList();
 		// 工具事件上下文（工具步骤、任务列表），流结束时随消息保存，供历史消息回显
 		AtomicReference<AiToolEventContext> eventRef = new AtomicReference<>();
 		// 最后一个模型分片：补发的正文分片沿用它，保证尾块仍携带 Token 用量等元数据
@@ -666,12 +673,20 @@ public class AiChatService extends CrudService<AiChatDao, AiChat> {
 			.doOnError(e -> logger.error("AI 流式输出中断：runId={}，conversationId={}，{}", runId, conversationId,
 					e.getMessage(), e))
 			.doOnNext(response -> {
+				// 多阶段执行顺序：思考、工具、正文、任务按实际发生顺序记入执行块
+				appendReasoningSegment(segments, reasoningLengthRef, reasoningRef.get());
 				String text = getOutputText(response);
 				// 工具事件分片的正文是带标记的事件载荷，不能计入回答内容。
 				// 注意：只能用 isNotEmpty，不能用 isNotBlank：流式输出中换行常单独成为一个分片
 				// （如 "\n"），按空白过滤会把正文里的单个换行整片丢掉，保存后消息被压成一行。
 				if (StringUtils.isNotEmpty(text) && !AiToolEventUtils.isEventText(text)) {
+					int textStart = answer.length();
 					answer.append(text);
+					appendChatSegment(segments, "text", textStart, answer.length(), null);
+				}
+				// 工具事件：记录工具块位置（同一轮内连续调用归入同一块）
+				if (AiToolEventUtils.isEventText(text)) {
+					appendToolEventSegment(segments, text);
 				}
 				// 记录最后一个模型分片（事件分片除外），补发分片沿用它保留用量元数据
 				if (!AiToolEventUtils.isEventText(text)) {
@@ -719,6 +734,8 @@ public class AiChatService extends CrudService<AiChatDao, AiChat> {
 								aiChatMessageService.setChatMessageToolSteps(assistantMessage, eventContext.getSteps());
 								aiChatMessageService.setChatMessageTaskList(assistantMessage, eventContext.getTaskList());
 							}
+							// 执行块顺序随消息保存：历史消息按原来的「思考 → 工具 → 正文」顺序回显
+							aiChatMessageService.setChatMessageSegments(assistantMessage, segments);
 							aiChatMessageService.saveChatMessage(assistantMessage);
 							// 重新生成成功：删除被替换的旧回复及其之后的对话
 							if (discardMessages != null) {
@@ -779,6 +796,127 @@ public class AiChatService extends CrudService<AiChatDao, AiChat> {
 					.doOnCancel(disposable::dispose)
 					.doFinally(signal -> AiToolEventRegistry.remove(runId));
 		});
+	}
+
+	/**
+	 * 记录深度思考块
+	 * <p>
+	 * 思考内容已累计存于消息的思考字段，这里只记录其在字段中的偏移范围：
+	 * 任务方向确认后模型继续思考时会形成新的块，历史消息据此按发生顺序展示多阶段思考。
+	 * @param segments 执行块列表
+	 * @param reasoningLength 已记录的思考内容长度
+	 * @param reasoning 当前累计的思考内容
+	 */
+	protected void appendReasoningSegment(List<Map<String, Object>> segments,
+			AtomicInteger reasoningLength, String reasoning) {
+		int end = reasoning == null ? 0 : reasoning.length();
+		int start = reasoningLength.get();
+		if (end <= start) {
+			return;
+		}
+		appendChatSegment(segments, "thinking", start, end, null);
+		reasoningLength.set(end);
+	}
+
+	/**
+	 * 记录工具事件对应的执行块
+	 * <p>
+	 * 同一轮内连续的工具调用（调用、结果、确认）归入同一块，中间出现思考或正文时另起一块，
+	 * 历史消息据此还原工具调用在时间线中的位置。
+	 * @param segments 执行块列表
+	 * @param text 事件分片正文
+	 */
+	@SuppressWarnings("unchecked")
+	protected void appendToolEventSegment(List<Map<String, Object>> segments, String text) {
+		Map<String, Object> event = AiToolEventUtils.decodeEvent(text);
+		if (event == null) {
+			return;
+		}
+		String key = ObjectUtils.toString(event.get("key"));
+		Map<String, Object> data = event.get("data") instanceof Map<?, ?> dataMap
+				? (Map<String, Object>) dataMap : null;
+		if (AiToolEventUtils.META_TOOL_CALL.equals(key) || AiToolEventUtils.META_TOOL_RESULT.equals(key)
+				|| AiToolEventUtils.META_CONFIRM.equals(key)) {
+			String toolCallId = data == null ? null : ObjectUtils.toString(data.get("toolCallId"));
+			if (StringUtils.isBlank(toolCallId) && data != null) {
+				toolCallId = ObjectUtils.toString(data.get("tool_call_id"));
+			}
+			if (StringUtils.isBlank(toolCallId) && data != null) {
+				toolCallId = ObjectUtils.toString(data.get("id"));
+			}
+			appendChatSegment(segments, "tool", 0, 0, toolCallId);
+		} else if (AiToolEventUtils.META_TASK_LIST.equals(key)) {
+			appendChatSegment(segments, "task", 0, 0, null);
+		}
+	}
+
+	/**
+	 * 追加执行块
+	 * <p>
+	 * 思考、正文的连续分片并入上一块（只扩展结束偏移），连续的工具调用并入上一工具块；
+	 * 类型发生变化时新开一块，形成「思考 → 工具 → 任务 → 正文 → 思考 …」的时间线。
+	 * @param segments 执行块列表
+	 * @param type 块类型：thinking、text、tool、task
+	 * @param start 思考 / 正文的起始偏移
+	 * @param end 思考 / 正文的结束偏移（不含）
+	 * @param stepId 工具步骤编号（工具块使用）
+	 */
+	@SuppressWarnings("unchecked")
+	protected void appendChatSegment(List<Map<String, Object>> segments, String type,
+			int start, int end, String stepId) {
+		// 同一工具步骤只记一次：调用、确认、结果事件可能被任务列表等其它块隔开，
+		// 若按事件逐条记录，历史消息会把同一个工具卡片渲染成多块
+		if ("tool".equals(type) && StringUtils.isNotBlank(stepId)) {
+			for (Map<String, Object> segment : segments) {
+				if (!"tool".equals(segment.get("type"))) {
+					continue;
+				}
+				List<String> stepIds = (List<String>) segment.get("stepIds");
+				if (stepIds != null && stepIds.contains(stepId)) {
+					return;
+				}
+			}
+		}
+		Map<String, Object> last = segments.isEmpty() ? null : segments.get(segments.size() - 1);
+		if (last != null && type.equals(last.get("type"))) {
+			if ("tool".equals(type)) {
+				List<String> stepIds = (List<String>) last.get("stepIds");
+				if (stepIds == null) {
+					stepIds = ListUtils.newArrayList();
+					last.put("stepIds", stepIds);
+				}
+				if (StringUtils.isNotBlank(stepId) && !stepIds.contains(stepId)) {
+					stepIds.add(stepId);
+				}
+				return;
+			}
+			if ("task".equals(type)) {
+				return;
+			}
+			last.put("end", end);
+			return;
+		}
+		// 任务面板只保留第一次出现的位置，后续进度更新复用同一块
+		if ("task".equals(type)) {
+			for (Map<String, Object> segment : segments) {
+				if ("task".equals(segment.get("type"))) {
+					return;
+				}
+			}
+		}
+		Map<String, Object> segment = MapUtils.newLinkedHashMap();
+		segment.put("type", type);
+		if ("tool".equals(type)) {
+			List<String> stepIds = ListUtils.newArrayList();
+			if (StringUtils.isNotBlank(stepId)) {
+				stepIds.add(stepId);
+			}
+			segment.put("stepIds", stepIds);
+		} else if (!"task".equals(type)) {
+			segment.put("start", start);
+			segment.put("end", end);
+		}
+		segments.add(segment);
 	}
 
 	/**
@@ -1003,6 +1141,14 @@ public class AiChatService extends CrudService<AiChatDao, AiChat> {
 	 */
 	public List<Map<String, Object>> getChatMessageTaskList(AiChatMessage aiChatMessage) {
 		return aiChatMessageService.getChatMessageTaskList(aiChatMessage);
+	}
+
+	/**
+	 * 获取消息的执行块顺序（元数据 JSON，历史消息回显多阶段思考）
+	 * @param aiChatMessage 消息
+	 */
+	public List<Map<String, Object>> getChatMessageSegments(AiChatMessage aiChatMessage) {
+		return aiChatMessageService.getChatMessageSegments(aiChatMessage);
 	}
 
 	// ==================== 私有方法 ====================

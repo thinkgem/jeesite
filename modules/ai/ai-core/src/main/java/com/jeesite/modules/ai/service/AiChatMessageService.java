@@ -52,6 +52,8 @@ public class AiChatMessageService extends CrudService<AiChatMessageDao, AiChatMe
 	public static final String METADATA_STEPS = "steps";
 	/** 消息元数据：任务列表 */
 	public static final String METADATA_TASKS = "taskList";
+	/** 消息元数据：执行块顺序（多阶段思考、工具、正文） */
+	public static final String METADATA_SEGMENTS = "segments";
 
 	/**
 	 * 获取单条数据
@@ -413,6 +415,28 @@ public class AiChatMessageService extends CrudService<AiChatMessageDao, AiChatMe
 	}
 
 	/**
+	 * 设置消息的执行块顺序（消息元数据 JSON，历史消息回显多阶段思考）
+	 * <p>
+	 * 思考、正文只记录在消息字段中的偏移量，工具块记录步骤编号，避免重复存储长文本。
+	 * @param aiChatMessage 消息
+	 * @param segments 执行块（type、start、end、stepIds）
+	 */
+	public void setChatMessageSegments(AiChatMessage aiChatMessage, List<Map<String, Object>> segments) {
+		if (segments == null || segments.isEmpty()) {
+			return;
+		}
+		appendChatMessageMetadata(aiChatMessage, METADATA_SEGMENTS, segments);
+	}
+
+	/**
+	 * 获取消息的执行块顺序（消息元数据 JSON）
+	 * @param aiChatMessage 消息
+	 */
+	public List<Map<String, Object>> getChatMessageSegments(AiChatMessage aiChatMessage) {
+		return getChatMessageList(aiChatMessage, METADATA_SEGMENTS);
+	}
+
+	/**
 	 * 追加消息元数据（保留已有的用量、价格等字段）
 	 */
 	protected void appendChatMessageMetadata(AiChatMessage aiChatMessage, String key, Object value) {
@@ -644,6 +668,7 @@ public class AiChatMessageService extends CrudService<AiChatMessageDao, AiChatMe
 		metadata.remove(METADATA_FILES);
 		metadata.remove(METADATA_STEPS);
 		metadata.remove(METADATA_TASKS);
+		metadata.remove(METADATA_SEGMENTS);
 		return metadata.isEmpty() ? null : metadata;
 	}
 
