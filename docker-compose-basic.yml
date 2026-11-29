@@ -19,7 +19,7 @@ x-common-env: &common-env
 
 # ==================== Service Base ====================
 x-service-base: &service-base
-  image: docker.1ms.run/eclipse-temurin:21.0.10_7-jdk
+  image: mcr.microsoft.com/openjdk/jdk:21-ubuntu
   working_dir: /app
   command: >
     sh -c "if [ ! -d 'web' ]; then mkdir web && cp web.war web && cd web && jar -xvf web.war && 
