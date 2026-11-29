@@ -1,6 +1,6 @@
 {
   "name": "@jeesite/dbm",
-  "version": "5.20.0-dev",
+  "version": "5.20.0",
   "private": true,
   "type": "module",
   "scripts": {
@@ -10,7 +10,7 @@
     "update:ncu": "ncu -u"
   },
   "dependencies": {
-    "@jeesite/framework-dbm": "5.20.0-dev.2",
+    "@jeesite/framework-dbm": "5.20.0-rel.1",
     "qs": "6.16.2"
   },
   "devDependencies": {

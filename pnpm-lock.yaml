@@ -142,8 +142,8 @@ importers:
   packages/ai:
     dependencies:
       '@jeesite/framework-ai':
-        specifier: 5.20.0-dev.2
-        version: 5.20.0-dev.2(vue@3.5.43(typescript@6.0.3))
+        specifier: 5.20.0-rel.1
+        version: 5.20.0-rel.1(vue@3.5.43(typescript@6.0.3))
       qs:
         specifier: 6.16.2
         version: 6.16.2
@@ -213,8 +213,8 @@ importers:
         specifier: 6.43.8
         version: 6.43.8
       '@jeesite/framework-core':
-        specifier: 5.20.0-dev.1
-        version: 5.20.0-dev.1(vue@3.5.43(typescript@6.0.3))
+        specifier: 5.20.0-rel.1
+        version: 5.20.0-rel.1(vue@3.5.43(typescript@6.0.3))
       '@uppy/core':
         specifier: 2.1.5
         version: 2.1.5
@@ -319,8 +319,8 @@ importers:
   packages/dbm:
     dependencies:
       '@jeesite/framework-dbm':
-        specifier: 5.20.0-dev.2
-        version: 5.20.0-dev.2(vue@3.5.43(typescript@6.0.3))
+        specifier: 5.20.0-rel.1
+        version: 5.20.0-rel.1(vue@3.5.43(typescript@6.0.3))
       qs:
         specifier: 6.16.2
         version: 6.16.2
@@ -332,8 +332,8 @@ importers:
   packages/dfm:
     dependencies:
       '@jeesite/framework-dfm':
-        specifier: 5.20.0-dev.2
-        version: 5.20.0-dev.2(@types/sortablejs@1.15.9)(supports-color@10.2.2)(vue@3.5.43(typescript@6.0.3))
+        specifier: 5.20.0-rel.1
+        version: 5.20.0-rel.1(@types/sortablejs@1.15.9)(supports-color@10.2.2)(vue@3.5.43(typescript@6.0.3))
       qs:
         specifier: 6.16.2
         version: 6.16.2
@@ -1416,17 +1416,17 @@ packages:
     resolution: {integrity: sha512-ZjcNgEED1FtTCFb+ohWBdR21k5kvleKtM9peobQtLB83mNIfEhJK86dEbhfk+OcUrybrEbc4eDeE9UbFUVHsjQ==}
     engines: {node: '>= 22'}
 
-  '@jeesite/framework-ai@5.20.0-dev.2':
-    resolution: {integrity: sha512-a9i0oM9p1tslNjEj3LPTy2JhqE4fVXxrLoG+B+aWgTPjwMU+IjpFzXdDFnGGXfBnVBrr6uJIZVHVqsgw9E6FeA==}
+  '@jeesite/framework-ai@5.20.0-rel.1':
+    resolution: {integrity: sha512-4mRKGS5l9JxJtnU2vechU6lY40KOPx9pqj5vQVlCa9L+Rab3pUTFLE0wTIIVTBb7Nr47imcj780rKIV0dHlYSg==}
 
-  '@jeesite/framework-core@5.20.0-dev.1':
-    resolution: {integrity: sha512-qq4fLyCLeKNAu715Xy/xdh91S7BHiU6qrpsYBIEnFJRPGZNU1UvBvRz/9Fy5fBuZKyVMLu4rwedlWTLbfntKeA==}
+  '@jeesite/framework-core@5.20.0-rel.1':
+    resolution: {integrity: sha512-iaTnByYks4KWxiduAawA0g1efOTnF59ejf8syHKJfHdlwQYI5TNTG1D5hCsdYLugLpQW7dYZU8KmL0aK051qhQ==}
 
-  '@jeesite/framework-dbm@5.20.0-dev.2':
-    resolution: {integrity: sha512-WP0orHhEcvq3PfvRH19o9ETK/8i/QrL3zUw2wCLYLUauBV7D26vI583DnCUuWg3lsGeFEo/YmTtuB6lvEFoikg==}
+  '@jeesite/framework-dbm@5.20.0-rel.1':
+    resolution: {integrity: sha512-2lGsAe/e6Zqqj4JbeTeubdo4yME7AQ1JWM7V0N03DE18x4hwnWlrv8UwD3I2FG1yvRu73EKKB69e5UYMLZ9jHg==}
 
-  '@jeesite/framework-dfm@5.20.0-dev.2':
-    resolution: {integrity: sha512-XpXLKbKnOOMe/4hFX0uPbkwLykclyfJpeZCbbtQPSMY3MgAXyM19RLVnpn0SGSAoIGfdk1+YwrhkN3AOGX57NQ==}
+  '@jeesite/framework-dfm@5.20.0-rel.1':
+    resolution: {integrity: sha512-ZrI5Z9R/GIUCNvZwTJrkqDwpEOCAKjSpOEdHVVRhEndUYw/iTLujIJiIQ8jHOhHnQ/6qLv0NkPeMwERPUX4/rQ==}
 
   '@jridgewell/gen-mapping@0.3.12':
     resolution: {integrity: sha512-OuLGC46TjB5BbN1dH8JULVVZY4WTdkF7tV9Ys6wLL1rubZnCMstOhNHueU5bLCrnRuDhKPDM4g6sw4Bel5Gzqg==}
@@ -4504,10 +4504,6 @@ packages:
     engines: {node: '>=10.13.0'}
     hasBin: true
 
-  qs@6.16.0:
-    resolution: {integrity: sha512-h6fhOIaRrID2CbEY2fqs+7t+UXZo+MLAnU5gRIq85uFtdiUPCdsApMlHhXogKVM4HM2DVbIjGNTTYH2OcmP1vA==}
-    engines: {node: '>=0.6'}
-
   qs@6.16.2:
     resolution: {integrity: sha512-VYdnB5S7/0IeXzBacUtwNAaM6d7Y/PgYnNC7bJCI6meqA/OgnsQbZMtVW8Dt2D1PHgbHGtYmhSoEIgvt7xZ2ZA==}
     engines: {node: '>=0.6'}
@@ -4848,6 +4844,9 @@ packages:
     resolution: {integrity: sha512-y2TvuxSZPDyQakkFRPZHKFm+KKVqIisdg9/CZwm9ftvKXLP8NRWj38/ODjNbr43SsoXqNuAisEf1GdCxqWcdBw==}
     engines: {node: '>=14.17'}
     hasBin: true
+
+  uc.micro@2.0.0:
+    resolution: {integrity: sha512-DffL94LsNOccVn4hyfRe5rdKa273swqeA5DJpMOeFmEn1wCDc7nAbbB0gXlgBCL7TNzeTv6G7XVWzan7iJtfig==}
 
   uc.micro@2.1.0:
     resolution: {integrity: sha512-ARDJmphmdvUk6Glw7y9DQ2bFkKBHwQHLi2lsaH6PPmz/Ka9sFOBsBluozhDltWmnv9u/cF6Rt87znRTPV+yp/A==}
@@ -6328,7 +6327,7 @@ snapshots:
 
   '@intlify/shared@11.4.13': {}
 
-  '@jeesite/framework-ai@5.20.0-dev.2(vue@3.5.43(typescript@6.0.3))':
+  '@jeesite/framework-ai@5.20.0-rel.1(vue@3.5.43(typescript@6.0.3))':
     dependencies:
       '@traptitech/markdown-it-katex': 3.6.0
       '@vueuse/core': 14.4.0(vue@3.5.43(typescript@6.0.3))
@@ -6336,29 +6335,29 @@ snapshots:
       katex: 0.19.0
       markdown-it: 14.2.0
       markdown-it-link-attributes: 4.0.1
-      qs: 6.16.0
+      qs: 6.16.2
       vue-i18n: 11.4.13(vue@3.5.43(typescript@6.0.3))
       vue-types: 7.0.0(vue@3.5.43(typescript@6.0.3))
     transitivePeerDependencies:
       - vue
 
-  '@jeesite/framework-core@5.20.0-dev.1(vue@3.5.43(typescript@6.0.3))':
+  '@jeesite/framework-core@5.20.0-rel.1(vue@3.5.43(typescript@6.0.3))':
     dependencies:
-      qs: 6.16.0
+      qs: 6.16.2
       vue-i18n: 11.4.13(vue@3.5.43(typescript@6.0.3))
       vue-types: 7.0.0(vue@3.5.43(typescript@6.0.3))
     transitivePeerDependencies:
       - vue
 
-  '@jeesite/framework-dbm@5.20.0-dev.2(vue@3.5.43(typescript@6.0.3))':
+  '@jeesite/framework-dbm@5.20.0-rel.1(vue@3.5.43(typescript@6.0.3))':
     dependencies:
-      qs: 6.16.0
+      qs: 6.16.2
       vue-i18n: 11.4.13(vue@3.5.43(typescript@6.0.3))
       vue-types: 7.0.0(vue@3.5.43(typescript@6.0.3))
     transitivePeerDependencies:
       - vue
 
-  '@jeesite/framework-dfm@5.20.0-dev.2(@types/sortablejs@1.15.9)(supports-color@10.2.2)(vue@3.5.43(typescript@6.0.3))':
+  '@jeesite/framework-dfm@5.20.0-rel.1(@types/sortablejs@1.15.9)(supports-color@10.2.2)(vue@3.5.43(typescript@6.0.3))':
     dependencies:
       '@vueuse/core': 14.4.0(vue@3.5.43(typescript@6.0.3))
       dayjs: 1.11.23
@@ -8793,7 +8792,7 @@ snapshots:
 
   linkify-it@5.0.2:
     dependencies:
-      uc.micro: 2.1.0
+      uc.micro: 2.0.0
 
   local-pkg@1.2.1:
     dependencies:
@@ -9418,11 +9417,6 @@ snapshots:
       pngjs: 5.0.0
       yargs: 15.3.1
 
-  qs@6.16.0:
-    dependencies:
-      es-define-property: 1.0.1
-      side-channel: 1.1.1
-
   qs@6.16.2:
     dependencies:
       es-define-property: 1.0.1
@@ -9777,6 +9771,8 @@ snapshots:
   type@2.7.3: {}
 
   typescript@6.0.3: {}
+
+  uc.micro@2.0.0: {}
 
   uc.micro@2.1.0: {}
 

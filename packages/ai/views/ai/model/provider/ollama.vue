@@ -169,7 +169,7 @@
     },
     {
       label: t('超时时间'),
-      helpMessage: 'timeout 模型拉取操作的超时时间',
+      helpMessage: 'timeout 模型拉取操作的超时时间（分钟）',
       field: 'optionMap.timeout',
       component: 'InputNumber',
       componentProps: {

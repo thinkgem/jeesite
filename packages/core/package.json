@@ -1,6 +1,6 @@
 {
   "name": "@jeesite/core",
-  "version": "5.20.0-dev",
+  "version": "5.20.0",
   "private": true,
   "type": "module",
   "scripts": {
@@ -10,7 +10,7 @@
     "update:ncu": "ncu -u -x @uppy/core"
   },
   "dependencies": {
-    "@jeesite/framework-core": "5.20.0-dev.1",
+    "@jeesite/framework-core": "5.20.0-rel.1",
     "@uppy/core": "2.1.5",
     "@vueuse/core": "14.4.0",
     "@vueuse/shared": "14.4.0",
