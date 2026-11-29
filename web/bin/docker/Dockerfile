@@ -1,4 +1,4 @@
-FROM docker.1ms.run/eclipse-temurin:21.0.10_7-jdk
+FROM mcr.microsoft.com/openjdk/jdk:21-ubuntu
 LABEL maintainer="ThinkGem@163.com"
 
 ENV TZ=Asia/Shanghai LANG=C.UTF-8 JAVA_OPTS="\
