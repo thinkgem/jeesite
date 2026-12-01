@@ -2,10 +2,17 @@
 
 ai:
   enabled: true
-  
-#  # 对话 OpenAI 请求超时时间，默认 15分钟（格式：DurationStyle）
-#  chat:
-#    timeout: 15m
+
+  # 对话分页
+  chat:
+    # 会话列表每页条数（侧栏滚动到底部时按页追加）
+    listPageSize: 100
+    # 对话消息每页条数（先加载最新一页，向上滚动加载更早的消息）
+    messagePageSize: 20
+    # 单次对话携带的最大图片数（节省 token）
+    maxUploadMediaSize: 3
+    # 对话 OpenAI 请求超时时间，默认 15分钟（格式：DurationStyle）
+    # timeout: 15m
 
 #  # 流式输出
 #  stream:

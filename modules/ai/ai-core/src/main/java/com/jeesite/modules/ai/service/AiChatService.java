@@ -40,7 +40,6 @@ import org.springframework.ai.chat.messages.UserMessage;
 import org.springframework.ai.chat.model.ChatResponse;
 import org.springframework.ai.chat.model.Generation;
 import org.springframework.ai.content.Media;
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.core.io.FileSystemResource;
 import org.springframework.http.MediaType;
 import org.springframework.transaction.annotation.Transactional;
@@ -79,23 +78,23 @@ public class AiChatService extends CrudService<AiChatDao, AiChat> {
 	/** 对话类型：文本 */
 	public static final String CHAT_TYPE_TEXT = "text";
 
-	/** 会话列表默认每页条数（侧栏滚动到底部时按页追加） */
-	public static final int CHAT_CONVERSATION_PAGE_SIZE = 100;
+	/** 会话列表每页条数（配置 ai.chat.listPageSize，默认 100） */
+	public static final int CHAT_LIST_PAGE_SIZE = Global.getConfigToInteger("ai.chat.listPageSize", "100");
 
-	/** 参与上下文的历史消息最大条数 */
-	public static final int MAX_HISTORY_SIZE = 20;
+	/** 对话消息每页条数（配置 ai.chat.messagePageSize，默认 20） */
+	public static final int CHAT_MESSAGE_PAGE_SIZE = Global.getConfigToInteger("ai.chat.messagePageSize", "20");
 
-	/** 单次对话携带的最大图片数 */
-	public static final int MAX_MEDIA_SIZE = 3;
+	/** 单次对话携带的最大图片数（配置 ai.chat.maxUploadMediaSize，默认 3） */
+	public static final int CHAT_MAX_UPLOAD_MEDIA_SIZE = Global.getConfigToInteger("ai.chat.maxUploadMediaSize", "3");
 
 	/** 工具结果中的 Markdown 图片语法：![描述](图片地址) */
 	public static final Pattern TOOL_IMAGE_PATTERN = Pattern.compile("!\\[[^\\]\\r\\n]*\\]\\(([^)\\r\\n\\s]+)\\)");
 
-	/** 单次回复最多补发到正文的工具图片数（避免一次生成过多图片刷屏） */
-	public static final int MAX_TOOL_IMAGE_SIZE = 5;
+	/** 单次回复最多补发到正文的工具图片数（避免一次生成过多图片刷屏，配置 ai.tool.maxImageSize，默认 5） */
+	public static final int TOOL_MAX_IMAGE_SIZE = Global.getConfigToInteger("ai.tool.maxImageSize", "5");
 
-	/** 流式输出空闲超时默认值（秒）：超过该时间没有任何分片即判定上游假死并终止本轮输出 */
-	public static final int DEFAULT_STREAM_IDLE_TIMEOUT = 300;
+	/** 流式输出空闲超时（秒）：超过该时间没有任何分片即判定上游假死并终止本轮输出（配置 ai.stream.idleTimeout，默认 300，配置 0 表示不限制） */
+	public static final int DEFAULT_STREAM_IDLE_TIMEOUT = Global.getConfigToInteger("ai.stream.idleTimeout", "300");
 
 	protected final AiAgentService aiAgentService;
 	protected final AiChatMessageService aiChatMessageService;
@@ -110,14 +109,6 @@ public class AiChatService extends CrudService<AiChatDao, AiChat> {
 	public void setToolConfirmService(AiToolConfirmHandler toolConfirmService) {
 		this.toolConfirmService = toolConfirmService;
 	}
-
-	/**
-	 * 流式输出空闲超时秒数（application.yml：ai.stream.idleTimeout，0 表示不限制）
-	 * <p>
-	 * 空值表示未配置，回退 jeesite.properties 的项目配置，再回退默认值。
-	 */
-	@Value("${ai.stream.idleTimeout:}")
-	private String streamIdleTimeout;
 
 	/**
 	 * 构造注入
@@ -232,10 +223,13 @@ public class AiChatService extends CrudService<AiChatDao, AiChat> {
 	 */
 	public Page<AiChat> findChatConversationPage(AiChat aiChat) {
 		AiChat where = buildChatConversationWhere(aiChat);
-		if (where == null || aiChat.getPage() == null) {
+		Page<AiChat> page = aiChat.getPage();
+		if (where == null || page == null) {
 			return new Page<>();
 		}
-		where.setPage(aiChat.getPage());
+		// 限制每页条数：未指定或超出上限时取后端配置值
+		page.setPageSize(page.getPageSize() > 0 ? page.getPageSize() : CHAT_LIST_PAGE_SIZE);
+		where.setPage(page);
 		return findPage(where);
 	}
 
@@ -296,7 +290,7 @@ public class AiChatService extends CrudService<AiChatDao, AiChat> {
 	// ==================== 对话上下文 ====================
 
 	/**
-	 * 获取对话消息（Spring AI 消息，最多取最近 {@link #MAX_HISTORY_SIZE} 条）
+	 * 获取对话消息（Spring AI 消息，最多取最近 {@link #CHAT_MESSAGE_PAGE_SIZE} 条）
 	 * @param aiChat 会话（id 为会话编号）
 	 */
 	public List<Message> getChatMessages(AiChat aiChat) {
@@ -326,6 +320,58 @@ public class AiChatService extends CrudService<AiChatDao, AiChat> {
 	}
 
 	/**
+	 * 分页查询对话消息（按创建时间正序，页码从最新一页开始往前翻，仅限本人会话）
+	 * <p>
+	 * 以最新一条消息为分页终点向前取窗口，最新一页始终是满的（总数不足一页时除外），
+	 * 窗口未对齐每页条数时会跨两个正序分页，取回后截取本页数据。
+	 * @param conversationId 会话编号
+	 * @param pageNo 从末尾往前的页码：1 表示最新一页
+	 * @param pageSize 每页条数
+	 * @return 分页数据（list 按创建时间正序，count 为总条数，pageNo 为从末尾往前的页码）
+	 */
+	public Page<AiChatMessage> findChatMessagePage(String conversationId, int pageNo, int pageSize) {
+		// 每页条数：未指定或超出上限时取后端配置 ai.chat.messagePageSize
+		int size = pageSize > 0 ? pageSize : CHAT_MESSAGE_PAGE_SIZE;
+		int fromEnd = Math.max(pageNo, 1);
+		// 会话不存在或不属于当前用户（含他人会话）时，返回空分页
+		if (StringUtils.isBlank(conversationId) || getChatConversation(conversationId) == null) {
+			return new Page<>(fromEnd, size);
+		}
+		AiChatMessage where = new AiChatMessage();
+		where.setConvId(conversationId);
+		where.sqlMap().getOrder().setOrderBy("create_date asc");
+		// 先取总条数，再把「从末尾往前的窗口」换算成从前往后的下标区间 [start, end)
+		long count = aiChatMessageService.findCount(where);
+		Page<AiChatMessage> result = new Page<>(fromEnd, size, count);
+		int start = (int) Math.max(0, count - (long) fromEnd * size);
+		int end = (int) Math.max(0, count - (long) (fromEnd - 1) * size);
+		if (start >= end) {
+			// 已经翻到最早一条之前，没有更早的消息了
+			return result;
+		}
+		// 区间未对齐每页条数时（总数不是每页条数的整数倍），会跨两个正序分页
+		int firstPageNo = start / size + 1;
+		int lastPageNo = (end - 1) / size + 1;
+		List<AiChatMessage> list = ListUtils.newArrayList();
+		for (int i = firstPageNo; i <= lastPageNo; i++) {
+			// 总条数已取到，查询本页数据时不再重复统计
+			where.setPage(new Page<>(i, size, Page.COUNT_NOT_COUNT));
+			List<AiChatMessage> pageList = aiChatMessageService.findPage(where).getList();
+			if (pageList != null && !pageList.isEmpty()) {
+				list.addAll(pageList);
+			}
+		}
+		int fromIndex = start - (firstPageNo - 1) * size;
+		int toIndex = Math.min(list.size(), fromIndex + (end - start));
+		if (fromIndex >= toIndex) {
+			return result;
+		}
+		List<AiChatMessage> pageData = ListUtils.newArrayList();
+		pageData.addAll(list.subList(fromIndex, toIndex));
+		return new Page<>(fromEnd, size, count, pageData);
+	}
+
+	/**
 	 * 获取消息的 Token 用量（元数据 JSON）
 	 * @param aiChatMessage 消息
 	 */
@@ -350,12 +396,12 @@ public class AiChatService extends CrudService<AiChatDao, AiChat> {
 	}
 
 	/**
-	 * 对话消息转换为 Spring AI 消息（最多取最近 {@link #MAX_HISTORY_SIZE} 条）
+	 * 对话消息转换为 Spring AI 消息（最多取最近 {@link #CHAT_MESSAGE_PAGE_SIZE} 条）
 	 * @param list 对话消息列表（按创建时间正序）
 	 */
 	protected List<Message> toChatMessages(List<AiChatMessage> list) {
 		List<Message> messages = ListUtils.newArrayList();
-		int fromIndex = Math.max(0, list.size() - MAX_HISTORY_SIZE);
+		int fromIndex = Math.max(0, list.size() - CHAT_MESSAGE_PAGE_SIZE);
 		for (AiChatMessage chatMessage : list.subList(fromIndex, list.size())) {
 			String content = chatMessage.getMsgText();
 			if (StringUtils.isBlank(content)) {
@@ -679,9 +725,8 @@ public class AiChatService extends CrudService<AiChatDao, AiChat> {
 		Flux<ChatResponse> merged = mergeToolEvents(flux, runId, eventRef);
 		// 空闲超时：上游长时间没有任何分片（模型连接假死、provider 侧中断但连接不断开）时主动终止。
 		// 没有这道保护，SSE 会一直挂着既不结束也不报错，前端只能一直等到它自己的超时
-		int idleTimeout = getStreamIdleTimeout();
-		if (idleTimeout > 0) {
-			merged = merged.timeout(Duration.ofSeconds(idleTimeout));
+		if (DEFAULT_STREAM_IDLE_TIMEOUT > 0) {
+			merged = merged.timeout(Duration.ofSeconds(DEFAULT_STREAM_IDLE_TIMEOUT));
 		}
 		return merged
 			// 异常转为可读提示，避免前端只显示通用错误：
@@ -949,33 +994,6 @@ public class AiChatService extends CrudService<AiChatDao, AiChat> {
 	}
 
 	/**
-	 * 流式输出空闲超时秒数
-	 * <p>
-	 * 超过该时间没有任何分片（模型输出与工具事件都算）即视为上游假死，主动中断本轮输出，
-	 * 由 {@code toSse} 下发错误分片并补上结束标记，避免 SSE 永久挂起。
-	 * <p>
-	 * 配置项 {@code ai.stream.idleTimeout}（秒，默认 {@value #DEFAULT_STREAM_IDLE_TIMEOUT}，配置 0 表示不限制）。
-	 * 等待用户确认或回答期间的静默由工具事件上下文的保活分片刷新计时，不会触发该超时；
-	 * 执行时间很长的工具（如生图）可适当调大。
-	 * @return 超时秒数
-	 */
-	protected int getStreamIdleTimeout() {
-		String value = StringUtils.trimToNull(streamIdleTimeout);
-		if (value == null) {
-			value = StringUtils.trimToNull(Global.getConfig("ai.stream.idleTimeout"));
-		}
-		if (value == null) {
-			return DEFAULT_STREAM_IDLE_TIMEOUT;
-		}
-		try {
-			int timeout = Integer.parseInt(value);
-			return timeout >= 0 ? timeout : DEFAULT_STREAM_IDLE_TIMEOUT;
-		} catch (NumberFormatException e) {
-			return DEFAULT_STREAM_IDLE_TIMEOUT;
-		}
-	}
-
-	/**
 	 * 刷新会话更新时间（一轮对话结束后调用一次）
 	 * <p>
 	 * 会话列表按更新时间排序，可体现最近对话。
@@ -1053,7 +1071,7 @@ public class AiChatService extends CrudService<AiChatDao, AiChat> {
 			}
 			Matcher matcher = TOOL_IMAGE_PATTERN.matcher((String) result);
 			while (matcher.find()) {
-				if (count >= MAX_TOOL_IMAGE_SIZE) {
+				if (count >= TOOL_MAX_IMAGE_SIZE) {
 					return text.toString();
 				}
 				String url = matcher.group(1);
@@ -1106,7 +1124,7 @@ public class AiChatService extends CrudService<AiChatDao, AiChat> {
 	}
 
 	/**
-	 * 获取对话上传的图片文件（按上传倒序，最多取最近 {@link #MAX_MEDIA_SIZE} 张，避免 token 消耗过大）
+	 * 获取对话上传的图片文件（按上传倒序，最多取最近 {@link #CHAT_MAX_UPLOAD_MEDIA_SIZE} 张，避免 token 消耗过大）
 	 * @param aiChat 会话（id 为会话编号）
 	 */
 	protected List<FileUpload> findChatFileUploadList(AiChat aiChat) {
@@ -1117,14 +1135,14 @@ public class AiChatService extends CrudService<AiChatDao, AiChat> {
 		fileUploadList.addAll(FileUploadUtils.findFileUpload(aiChat.getId(), BIZ_TYPE_CHAT));
 		fileUploadList.sort(Comparator.comparing(FileUpload::getId,
 				Comparator.nullsLast(Comparator.reverseOrder())));
-		if (fileUploadList.size() > MAX_MEDIA_SIZE) {
-			return new ArrayList<>(fileUploadList.subList(0, MAX_MEDIA_SIZE));
+		if (fileUploadList.size() > CHAT_MAX_UPLOAD_MEDIA_SIZE) {
+			return new ArrayList<>(fileUploadList.subList(0, CHAT_MAX_UPLOAD_MEDIA_SIZE));
 		}
 		return fileUploadList;
 	}
 
 	/**
-	 * 获取对话上传的图片（按上传倒序，最多取最近 {@link #MAX_MEDIA_SIZE} 张，避免 token 消耗过大）
+	 * 获取对话上传的图片（按上传倒序，最多取最近 {@link #CHAT_MAX_UPLOAD_MEDIA_SIZE} 张，避免 token 消耗过大）
 	 * @param aiChat 会话（id 为会话编号）
 	 */
 	protected List<Media> getChatMedia(AiChat aiChat) {

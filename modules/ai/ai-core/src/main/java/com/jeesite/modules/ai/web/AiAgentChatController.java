@@ -60,62 +60,89 @@ public class AiAgentChatController extends BaseController {
 			return list;
 		}
 		for (AiChatMessage aiChatMessage : aiChatService.findChatMessageList(conversationId)) {
-			Map<String, Object> item = MapUtils.newHashMap();
-			item.put("id", aiChatMessage.getId());
-			// 回复的消息编号：助手消息指向对应的用户消息，前端用于问答配对、重新生成等
-			item.put("parentId", aiChatMessage.getParentId());
-			item.put("messageType",
-					AiChatMessageService.ROLE_USER.equals(aiChatMessage.getMsgType()) ? "USER" : "ASSISTANT");
-			item.put("text", aiChatMessage.getMsgText());
-			item.put("createDate", aiChatMessage.getCreateDate());
-			// Token 用量（元数据 JSON），前端显示输入、输出、合计、缓存命中等
-			Map<String, Object> usage = aiChatService.getChatMessageUsage(aiChatMessage);
-			if (usage != null) {
-				item.put("usage", usage);
-			}
-			// 本条回复实际使用的模型编码（智能体切换模型后仍可准确定位、核算成本）
-			if (StringUtils.isNotBlank(aiChatMessage.getModelCode())) {
-				item.put("modelCode", aiChatMessage.getModelCode());
-			}
-			// 本条回复消耗的 Token 合计与金额（按调用当时的价格计算）
-			if (aiChatMessage.getTotalTokens() != null) {
-				item.put("totalTokens", aiChatMessage.getTotalTokens());
-			}
-			if (aiChatMessage.getTotalCost() != null) {
-				item.put("totalCost", aiChatMessage.getTotalCost());
-				// 金额币种（取自调用当时的单价快照）
-				String currency = aiChatService.getChatMessageCurrency(aiChatMessage);
-				if (StringUtils.isNotBlank(currency)) {
-					item.put("totalCostCurrency", currency);
-				}
-			}
-			// 深度思考内容（元数据 JSON），前端历史消息回显「深度思考」面板
-			String reasoningContent = aiChatService.getChatMessageReasoningContent(aiChatMessage);
-			if (StringUtils.isNotBlank(reasoningContent)) {
-				item.put("reasoningContent", reasoningContent);
-			}
-			// 本轮提交的图片或文件（元数据 JSON），前端显示在消息气泡中
-			List<Map<String, Object>> fileList = aiChatService.getChatMessageFiles(aiChatMessage);
-			if (fileList != null) {
-				item.put("fileList", fileList);
-			}
-			// 已执行的工具步骤与任务列表（元数据 JSON），前端回显工具卡片与任务进度
-			List<Map<String, Object>> steps = aiChatService.getChatMessageToolSteps(aiChatMessage);
-			if (steps != null) {
-				item.put("steps", steps);
-			}
-			List<Map<String, Object>> taskList = aiChatService.getChatMessageTaskList(aiChatMessage);
-			if (taskList != null) {
-				item.put("taskList", taskList);
-			}
-			// 执行块顺序（元数据 JSON），前端按原顺序回显「思考 → 工具 → 正文」多阶段过程
-			List<Map<String, Object>> segments = aiChatService.getChatMessageSegments(aiChatMessage);
-			if (segments != null) {
-				item.put("segments", segments);
-			}
-			list.add(item);
+			list.add(toMessageItem(aiChatMessage));
 		}
 		return list;
+	}
+
+	/**
+	 * 对话消息列表分页（消息表），从最新一页开始，向前翻页
+	 * @param conversationId 会话编号
+	 * @param pageNo 从末尾往前的页码：1 表示最新一页
+	 * @param pageSize 每页条数，不传则取后端配置 ai.chat.messagePageSize
+	 * @return 分页数据（list 为正序消息，count 为总条数，pageNo 为从末尾往前的页码）
+	 */
+	@GetMapping("messagePage")
+	public Page<Map<String, Object>> messagePage(String conversationId, Integer pageNo, Integer pageSize) {
+		Page<AiChatMessage> page = aiChatService.findChatMessagePage(conversationId,
+				pageNo == null ? 1 : pageNo,
+				pageSize == null || pageSize < 1 ? AiChatService.CHAT_MESSAGE_PAGE_SIZE : pageSize);
+		List<Map<String, Object>> list = ListUtils.newArrayList();
+		for (AiChatMessage aiChatMessage : page.getList()) {
+			list.add(toMessageItem(aiChatMessage));
+		}
+		return new Page<>(page.getPageNo(), page.getPageSize(), page.getCount(), list);
+	}
+
+	/**
+	 * 消息转换为前端回显结构
+	 * @param aiChatMessage 消息
+	 */
+	private Map<String, Object> toMessageItem(AiChatMessage aiChatMessage) {
+		Map<String, Object> item = MapUtils.newHashMap();
+		item.put("id", aiChatMessage.getId());
+		// 回复的消息编号：助手消息指向对应的用户消息，前端用于问答配对、重新生成等
+		item.put("parentId", aiChatMessage.getParentId());
+		item.put("messageType",
+				AiChatMessageService.ROLE_USER.equals(aiChatMessage.getMsgType()) ? "USER" : "ASSISTANT");
+		item.put("text", aiChatMessage.getMsgText());
+		item.put("createDate", aiChatMessage.getCreateDate());
+		// Token 用量（元数据 JSON），前端显示输入、输出、合计、缓存命中等
+		Map<String, Object> usage = aiChatService.getChatMessageUsage(aiChatMessage);
+		if (usage != null) {
+			item.put("usage", usage);
+		}
+		// 本条回复实际使用的模型编码（智能体切换模型后仍可准确定位、核算成本）
+		if (StringUtils.isNotBlank(aiChatMessage.getModelCode())) {
+			item.put("modelCode", aiChatMessage.getModelCode());
+		}
+		// 本条回复消耗的 Token 合计与金额（按调用当时的价格计算）
+		if (aiChatMessage.getTotalTokens() != null) {
+			item.put("totalTokens", aiChatMessage.getTotalTokens());
+		}
+		if (aiChatMessage.getTotalCost() != null) {
+			item.put("totalCost", aiChatMessage.getTotalCost());
+			// 金额币种（取自调用当时的单价快照）
+			String currency = aiChatService.getChatMessageCurrency(aiChatMessage);
+			if (StringUtils.isNotBlank(currency)) {
+				item.put("totalCostCurrency", currency);
+			}
+		}
+		// 深度思考内容（元数据 JSON），前端历史消息回显「深度思考」面板
+		String reasoningContent = aiChatService.getChatMessageReasoningContent(aiChatMessage);
+		if (StringUtils.isNotBlank(reasoningContent)) {
+			item.put("reasoningContent", reasoningContent);
+		}
+		// 本轮提交的图片或文件（元数据 JSON），前端显示在消息气泡中
+		List<Map<String, Object>> fileList = aiChatService.getChatMessageFiles(aiChatMessage);
+		if (fileList != null) {
+			item.put("fileList", fileList);
+		}
+		// 已执行的工具步骤与任务列表（元数据 JSON），前端回显工具卡片与任务进度
+		List<Map<String, Object>> steps = aiChatService.getChatMessageToolSteps(aiChatMessage);
+		if (steps != null) {
+			item.put("steps", steps);
+		}
+		List<Map<String, Object>> taskList = aiChatService.getChatMessageTaskList(aiChatMessage);
+		if (taskList != null) {
+			item.put("taskList", taskList);
+		}
+		// 执行块顺序（元数据 JSON），前端按原顺序回显「思考 → 工具 → 正文」多阶段过程
+		List<Map<String, Object>> segments = aiChatService.getChatMessageSegments(aiChatMessage);
+		if (segments != null) {
+			item.put("segments", segments);
+		}
+		return item;
 	}
 
 	/**
@@ -130,13 +157,13 @@ public class AiAgentChatController extends BaseController {
 	 * 对话会话列表分页（会话表），侧栏滚动到底部时按页追加
 	 * @param aiChat 查询条件（agentId 为空则查询全部）
 	 * @param pageNo 页码，从 1 开始
-	 * @param pageSize 每页条数，默认 {@value AiChatService#CHAT_CONVERSATION_PAGE_SIZE}
+	 * @param pageSize 每页条数，不传则取后端配置 ai.chat.listPageSize
 	 */
 	@GetMapping("listPage")
 	public Page<AiChat> listPage(AiChat aiChat, Integer pageNo, Integer pageSize) {
 		aiChat.setPage(new Page<>(
 				pageNo == null || pageNo < 1 ? 1 : pageNo,
-				pageSize == null || pageSize < 1 ? AiChatService.CHAT_CONVERSATION_PAGE_SIZE : pageSize));
+				pageSize == null || pageSize < 1 ? AiChatService.CHAT_LIST_PAGE_SIZE : pageSize));
 		return aiChatService.findChatConversationPage(aiChat);
 	}
 
