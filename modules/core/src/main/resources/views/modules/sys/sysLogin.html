@@ -62,7 +62,7 @@
 					data-msg-required="${text('请填写登录密码.')}" placeholder="${text('登录密码')}" autocomplete="off"/>
 			</div>
 			<div class="form-group has-feedback" id="isValidCodeLogin" style="display:${isValidCodeLogin?'blank':'none'}">
-				<#form:validcode name="validCode" isRequired="true" isRemote="true" isLazy="${!isValidCodeLogin}"/>
+				<#form:validcode name="validCode" isRequired="true" isLazy="${!isValidCodeLogin}"/>
 			</div>
 			<div class="form-group has-feedback tab-pane tab-2">
 				<div class="input-group">

@@ -33,17 +33,10 @@ var require = {
 	}
 };
 
-// 远程验证HTML
-var remote = {
-	if (p.isRemote){
-		%> remote="${ctxPath}/validCode" data-msg-remote="${p.dataMsgRemote!text('验证码不正确.')}"<%
-	}
-};
-
 %>
 <div class="input-group">
 	<% if (p.isShowLabel){ %><span class="input-group-addon">${p.label}：</span><% } %>
-	<input type="text" id="${p.id}" name="${p.name}" class="form-control"${require}${remote} autocomplete="off"/>
+	<input type="text" id="${p.id}" name="${p.name}" class="form-control" autocomplete="off"/>
 	<span class="input-group-addon p0">
 		<img id="${p.id}Img" class="${p.id}Img" title="${text('看不清，点击图片刷新')}" src="" alt="${text('验证码')}" style="width:100px;"/>
 		<button id="${p.id}Refresh" class="hide" type="button"></button>

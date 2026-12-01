@@ -8,14 +8,14 @@ import com.jeesite.common.config.Global;
 import com.jeesite.modules.sys.utils.UserUtils;
 import com.jeesite.modules.sys.utils.ValidCodeUtils;
 import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.servlet.ServletException;
+import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletResponse;
 import org.apache.commons.lang3.StringUtils;
 import org.apache.shiro.session.Session;
 import org.springframework.stereotype.Controller;
 import org.springframework.web.bind.annotation.RequestMapping;
 
-import jakarta.servlet.ServletException;
-import jakarta.servlet.http.HttpServletRequest;
-import jakarta.servlet.http.HttpServletResponse;
 import java.io.IOException;
 
 /**
@@ -33,7 +33,7 @@ public class ValidCodeController {
 		// 如果传递了validCode参数，则代表是验证方法，成功返回true，失败返回false
 		String validCode = request.getParameter(ValidCodeUtils.VALID_CODE);
 		if (StringUtils.isNotBlank(validCode)){
-			boolean result = ValidCodeUtils.validate(request, ValidCodeUtils.VALID_CODE, validCode, false);
+			boolean result = ValidCodeUtils.validate(request, ValidCodeUtils.VALID_CODE, validCode);
 			response.getOutputStream().print(result ? Global.TRUE : Global.FALSE);
 		}
 		else{
