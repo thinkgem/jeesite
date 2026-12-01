@@ -5,6 +5,7 @@
  */
 import { defHttp } from '@jeesite/core/utils/http/axios';
 import { useGlobSetting } from '@jeesite/core/hooks/setting';
+import { Page } from '@jeesite/core/api/model/baseModel';
 import { AxiosProgressEvent, GenericAbortSignal } from 'axios';
 
 const { adminPath } = useGlobSetting();
@@ -14,6 +15,9 @@ export const aiAgentChatMessage = (params?: Recordable | any) =>
 
 export const aiAgentChatList = (params?: Recordable | any) =>
   defHttp.get<Recordable[]>({ url: adminPath + '/ai/agentChat/list', params });
+
+export const aiAgentChatListPage = (params?: Recordable | any) =>
+  defHttp.get<Page<Recordable>>({ url: adminPath + '/ai/agentChat/listPage', params });
 
 export const aiAgentChatSave = (params?: Recordable | any) =>
   defHttp.post<Recordable>({ url: adminPath + '/ai/agentChat/save', params });
@@ -78,7 +82,7 @@ export const aiAgentChatRegenerate = (
 ) =>
   defHttp.post<Recordable>({
     url: adminPath + '/ai/agentChat/regenerate',
-    params,
+    data: params,
     signal,
     onDownloadProgress,
     responseType: 'stream',
