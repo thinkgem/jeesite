@@ -7,6 +7,7 @@ package com.jeesite.modules.ai.web;
 import com.jeesite.common.collect.ListUtils;
 import com.jeesite.common.collect.MapUtils;
 import com.jeesite.common.config.Global;
+import com.jeesite.common.entity.Page;
 import com.jeesite.common.lang.StringUtils;
 import com.jeesite.common.service.ServiceException;
 import com.jeesite.common.web.BaseController;
@@ -123,6 +124,20 @@ public class AiAgentChatController extends BaseController {
 	@GetMapping("list")
 	public List<AiChat> list(String agentId) {
 		return aiChatService.findChatConversationList(agentId);
+	}
+
+	/**
+	 * 对话会话列表分页（会话表），侧栏滚动到底部时按页追加
+	 * @param aiChat 查询条件（agentId 为空则查询全部）
+	 * @param pageNo 页码，从 1 开始
+	 * @param pageSize 每页条数，默认 {@value AiChatService#CHAT_CONVERSATION_PAGE_SIZE}
+	 */
+	@GetMapping("listPage")
+	public Page<AiChat> listPage(AiChat aiChat, Integer pageNo, Integer pageSize) {
+		aiChat.setPage(new Page<>(
+				pageNo == null || pageNo < 1 ? 1 : pageNo,
+				pageSize == null || pageSize < 1 ? AiChatService.CHAT_CONVERSATION_PAGE_SIZE : pageSize));
+		return aiChatService.findChatConversationPage(aiChat);
 	}
 
 	/**

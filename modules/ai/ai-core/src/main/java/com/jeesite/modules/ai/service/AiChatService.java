@@ -79,6 +79,9 @@ public class AiChatService extends CrudService<AiChatDao, AiChat> {
 	/** 对话类型：文本 */
 	public static final String CHAT_TYPE_TEXT = "text";
 
+	/** 会话列表默认每页条数（侧栏滚动到底部时按页追加） */
+	public static final int CHAT_CONVERSATION_PAGE_SIZE = 100;
+
 	/** 参与上下文的历史消息最大条数 */
 	public static final int MAX_HISTORY_SIZE = 20;
 
@@ -216,9 +219,35 @@ public class AiChatService extends CrudService<AiChatDao, AiChat> {
 	 * @param aiChat 查询条件（agentId 为空则查询全部）
 	 */
 	public List<AiChat> findChatConversationList(AiChat aiChat) {
+		AiChat where = buildChatConversationWhere(aiChat);
+		if (where == null) {
+			return ListUtils.newArrayList();
+		}
+		return findList(where);
+	}
+
+	/**
+	 * 分页查询当前用户的对话会话列表
+	 * @param aiChat 查询条件（agentId 为空则查询全部；分页参数见 {@link AiChat#getPage()}）
+	 */
+	public Page<AiChat> findChatConversationPage(AiChat aiChat) {
+		AiChat where = buildChatConversationWhere(aiChat);
+		if (where == null || aiChat.getPage() == null) {
+			return new Page<>();
+		}
+		where.setPage(aiChat.getPage());
+		return findPage(where);
+	}
+
+	/**
+	 * 构造当前用户会话的查询条件
+	 * @param aiChat 查询条件（agentId 为空则查询全部）
+	 * @return 查询条件，取不到当前用户时返回 null
+	 */
+	private AiChat buildChatConversationWhere(AiChat aiChat) {
 		String userId = getUserId();
 		if (StringUtils.isBlank(userId)) {
-			return ListUtils.newArrayList();
+			return null;
 		}
 		AiChat where = new AiChat();
 		if (aiChat != null && StringUtils.isNotBlank(aiChat.getAgentId())) {
@@ -226,7 +255,7 @@ public class AiChatService extends CrudService<AiChatDao, AiChat> {
 		}
 		// 只查询本人创建的会话
 		where.sqlMap().getWhere().and("create_by", QueryType.EQ, userId);
-		return findList(where);
+		return where;
 	}
 
 	/**
