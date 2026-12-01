@@ -5,9 +5,7 @@
 -->
 <template>
   <div class="jeesite-ai-chat-main h-full rounded-2 flex flex-col overflow-hidden pt-2">
-    <!-- 空状态：欢迎语 + 预设问题（min-h-0 + 内部滚动，弹窗变小时不挤占输入框） -->
     <div v-if="!chat.hasMessages" class="flex-1 min-h-0 overflow-y-auto text-center">
-      <!-- 抽屉模式下宽度受限，左右留出边距，避免预设问题卡片贴边 -->
       <div class="flex min-h-full items-center justify-center">
         <div class="overflow-hidden max-w-600px mx-auto px-3 py-4">
           <div class="text-xl c-gray-5 mx-10 leading-relaxed">
@@ -15,7 +13,6 @@
           </div>
           <div v-if="chat.problems.length > 0" class="mt-5 bg-white rounded-2xl text-left px-5 pt-3 pb-2 op-70">
             <div class="font-size-3.5 font-bold pb-2 op-90">{{ t('猜测您想问：') }}</div>
-            <!-- 预设问题可能较长：flex 换行 + 按钮内文本自动换行，避免超出卡片被裁切 -->
             <div class="flex flex-wrap gap-2">
               <Button
                 v-for="problem in chat.problems"
@@ -45,10 +42,12 @@
       :showTools="true"
       :showToolConfirm="true"
       :confirmLoadingStepId="chat.confirmLoadingStepId"
+      :loadingMore="chat.messageLoading"
+      :finishedMore="chat.messageFinished && chat.messagePageNo > 1"
       v-model:loading="chat.loading"
       @regenerate="(data) => chat.handleRegenerate(data)"
+      @load-more="chat.loadMoreMessages()"
     >
-      <!-- 消息动作扩展：如「填充到表单」 -->
       <template #msgActionLeftAfter="data">
         <slot name="messageAction" v-bind="data || {}"></slot>
       </template>
@@ -106,7 +105,6 @@
             @change="(dataMap, records) => chat.handleUploadChange(dataMap, records)"
             @delete="(record) => chat.handleUploadDelete(record)"
           />
-          <!-- 快捷指令：下拉选择后填入输入框，可继续编辑再发送 -->
           <Select
             v-if="chat.shortcutOptions.length > 0"
             :value="chat.shortcutValue"

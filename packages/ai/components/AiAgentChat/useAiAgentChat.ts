@@ -15,25 +15,24 @@ import defaultAgentAvatar from '@jeesite/assets/images/logo.png';
 
 import { aiAgentListData } from '@jeesite/ai/api/ai/agent';
 import {
-  aiAgentChatConfirm,
   aiAgentChatDelete,
   aiAgentChatFileSave,
   aiAgentChatListPage,
   aiAgentChatMessage,
+  aiAgentChatMessagePage,
   aiAgentChatModelList,
   aiAgentChatSave,
   aiAgentChatSaveModel,
-  aiAgentChatToolConfirmClear,
-  aiAgentChatToolConfirmConfig,
-  aiAgentChatToolConfirmList,
-  aiAgentChatToolConfirmRemove,
 } from '@jeesite/ai/api/ai/agentChat';
 
 // 会话置顶权重
 export const TOP_WEIGHT = 9999;
 
-// 会话列表每页条数（侧栏滚动到底部时按页追加）
+// 会话列表每页条数兜底值（实际以后端配置 ai.chat.listPageSize 为准，响应未返回 pageSize 时才用该值）
 export const CHAT_LIST_PAGE_SIZE = 100;
+
+// 对话消息每页条数兜底值（实际以后端配置 ai.chat.messagePageSize 为准；
+export const CHAT_MESSAGE_PAGE_SIZE = 20;
 
 export interface UseAiAgentChatOptions {
   // 指定智能体（如路由参数中的 id）
@@ -63,6 +62,8 @@ export function useAiAgentChat(options: UseAiAgentChatOptions = {}) {
   let ensureConversationTask: Promise<string> | null = null;
   // 会话列表请求序号：切换智能体后丢弃上一次的过期结果
   let chatListSeq = 0;
+  // 消息请求序号：切换会话后丢弃上一次的过期结果
+  let messageSeq = 0;
 
   const chat = reactive({
     // ============ 状态 ============
@@ -72,14 +73,21 @@ export function useAiAgentChat(options: UseAiAgentChatOptions = {}) {
     modelList: [] as Recordable[],
     modelCode: undefined as string | undefined,
     chatList: [] as Recordable[],
-    // 会话列表分页状态：当前页码、每页条数、加载中、是否已加载全部
+    // 会话列表分页状态：当前页码、每页条数（0 表示未知，由后端配置决定）、加载中、是否已加载全部
     chatListPageNo: 1,
-    chatListPageSize: CHAT_LIST_PAGE_SIZE,
+    chatListPageSize: 0,
     chatListLoading: false,
     chatListFinished: false,
     conversationIds: [] as string[],
     conversationTitle: '',
     messages: [] as Recordable[],
+    // 消息分页状态：当前页码（1 = 最新一页）、每页条数（0 表示未知，由后端配置决定）、
+    // 总条数、加载中、是否已加载到最早的消息
+    messagePageNo: 0,
+    messagePageSize: 0,
+    messageCount: 0,
+    messageLoading: false,
+    messageFinished: false,
     loading: false,
     inputText: '',
     sendBtnHover: false,
@@ -205,17 +213,22 @@ export function useAiAgentChat(options: UseAiAgentChatOptions = {}) {
     /**
      * 加载会话列表（分页）
      * @param pageNo 页码，从 1 开始
-     * @param pageSize 每页条数
      * @param append 是否追加到现有列表（侧栏滚动到底部加载下一页）
+     * @param pageSize 指定每页条数，不传时首屏由后端配置决定、翻页沿用上一次响应返回的条数
      */
-    async loadChatList(pageNo = 1, pageSize = CHAT_LIST_PAGE_SIZE, append = false) {
+    async loadChatList(pageNo = 1, append = false, pageSize?: number) {
       if (append && (this.chatListLoading || this.chatListFinished)) {
         return;
       }
       const seq = ++chatListSeq;
       this.chatListLoading = true;
       try {
-        const res = await aiAgentChatListPage({ agentId: this.agentId, pageNo, pageSize }).catch(() => null);
+        const res = await aiAgentChatListPage({
+          agentId: this.agentId,
+          pageNo,
+          // 每页条数由后端配置（ai.chat.listPageSize）控制：首屏不传，翻页沿用响应值
+          pageSize: pageSize ?? (pageNo > 1 ? this.chatListPageSize || undefined : undefined),
+        }).catch(() => null);
         // 智能体已切换：丢弃过期结果
         if (seq !== chatListSeq) {
           return;
@@ -237,9 +250,9 @@ export function useAiAgentChat(options: UseAiAgentChatOptions = {}) {
           this.chatList = list;
         }
         this.chatListPageNo = pageNo;
-        this.chatListPageSize = pageSize;
-        // 返回不足一页时视为已加载全部
-        this.chatListFinished = list.length < pageSize;
+        this.chatListPageSize = res.pageSize || pageSize || CHAT_LIST_PAGE_SIZE;
+        // 空页，或页码已覆盖总条数时，说明已加载全部
+        this.chatListFinished = list.length == 0 || pageNo * this.chatListPageSize >= (res.count || 0);
       } finally {
         if (seq === chatListSeq) {
           this.chatListLoading = false;
@@ -252,12 +265,12 @@ export function useAiAgentChat(options: UseAiAgentChatOptions = {}) {
       if (this.chatListLoading || this.chatListFinished) {
         return;
       }
-      await this.loadChatList(this.chatListPageNo + 1, this.chatListPageSize, true);
+      await this.loadChatList(this.chatListPageNo + 1, true);
     },
 
     // 置顶、改名后重新加载第一页，按已加载条数取，避免列表回缩
     async reloadChatList() {
-      await this.loadChatList(1, Math.max(this.chatList.length, CHAT_LIST_PAGE_SIZE));
+      await this.loadChatList(1, false, Math.max(this.chatList.length, this.chatListPageSize || CHAT_LIST_PAGE_SIZE));
     },
 
     // 切换智能体：清空当前会话
@@ -294,6 +307,12 @@ export function useAiAgentChat(options: UseAiAgentChatOptions = {}) {
       }
     },
 
+    // 会话是否已有消息（只取 1 条，避免为了判断空会话拉取全部历史）
+    async hasChatMessages(conversationId: string): Promise<boolean> {
+      const res = await aiAgentChatMessagePage({ conversationId, pageNo: 1, pageSize: 1 }).catch(() => null);
+      return (res?.list?.length || 0) > 0;
+    },
+
     // 新建对话
     async handleAdd() {
       if (!this.agentId) {
@@ -302,13 +321,10 @@ export function useAiAgentChat(options: UseAiAgentChatOptions = {}) {
       }
       // 已有空会话时不再重复创建，避免产生多个空对话
       const latest = this.chatList[0];
-      if (latest) {
-        const list = (await aiAgentChatMessage({ conversationId: latest.id }).catch(() => [])) || [];
-        if (list.length == 0) {
-          this.selectConversation(latest);
-          showMessage(t('当前已是新对话'));
-          return;
-        }
+      if (latest && !(await this.hasChatMessages(latest.id))) {
+        this.selectConversation(latest);
+        showMessage(t('当前已是新对话'));
+        return;
       }
       const res = await aiAgentChatSave({ agentId: this.agentId, chatTitle: t('新对话') });
       this.chatList.unshift(res);
@@ -330,12 +346,9 @@ export function useAiAgentChat(options: UseAiAgentChatOptions = {}) {
         }
         // 复用最近的空会话，避免产生多个空对话
         const latest = this.chatList[0];
-        if (latest) {
-          const list = (await aiAgentChatMessage({ conversationId: latest.id }).catch(() => [])) || [];
-          if (list.length == 0) {
-            this.selectConversation(latest);
-            return this.conversationId || '';
-          }
+        if (latest && !(await this.hasChatMessages(latest.id))) {
+          this.selectConversation(latest);
+          return this.conversationId || '';
         }
         const res = await aiAgentChatSave({ agentId: this.agentId, chatTitle: t('新对话') });
         this.chatList.unshift(res);
@@ -354,16 +367,85 @@ export function useAiAgentChat(options: UseAiAgentChatOptions = {}) {
       this.uploadFileList = [];
       this.uploadDataMap = {};
       this.messages = [];
+      this.messagePageNo = 0;
+      this.messagePageSize = 0;
+      this.messageCount = 0;
+      this.messageFinished = false;
     },
 
-    // 切换会话并加载历史消息
+    /**
+     * 加载会话消息（分页，先加载最新一页）
+     * @param conversationId 会话编号
+     * @param pageNo 从末尾往前的页码，1 表示最新一页
+     * @param prepend 是否插入到列表前面（向上滚动加载更早的消息）
+     */
+    async loadMessages(conversationId?: string, pageNo = 1, prepend = false) {
+      conversationId = conversationId || this.conversationId;
+      if (!conversationId) {
+        this.messages = [];
+        this.messageFinished = true;
+        return;
+      }
+      if (prepend && (this.messageLoading || this.messageFinished)) {
+        return;
+      }
+      const seq = ++messageSeq;
+      this.messageLoading = true;
+      try {
+        const res = await aiAgentChatMessagePage({
+          conversationId,
+          pageNo,
+          // 每页条数由后端配置（ai.chat.messagePageSize）控制：首屏不传，翻页沿用响应值
+          pageSize: pageNo > 1 ? this.messagePageSize || undefined : undefined,
+        }).catch(() => null);
+        // 已切换到其它会话：丢弃过期结果
+        if (seq !== messageSeq) {
+          return;
+        }
+        if (res == null) {
+          // 首屏失败时清空列表；追加失败保持现状，向上滚动可重试
+          if (!prepend) {
+            this.messages = [];
+            this.messageFinished = true;
+          }
+          return;
+        }
+        const list = res.list || [];
+        // 历史消息兜底：后端已裁剪隐藏上下文，这里再剥一次，避免旧数据把标记显示出来
+        const messages = list.map((msg: Recordable) =>
+          msg?.messageType == 'USER' && typeof msg.text === 'string' ? { ...msg, text: msg.text } : msg,
+        );
+        if (prepend) {
+          // 按编号去重：新增消息会让分页窗口变化，避免出现重复项
+          const existIds = new Set(this.messages.map((msg) => msg.id).filter(Boolean));
+          this.messages = messages.filter((msg) => !existIds.has(msg.id)).concat(this.messages);
+        } else {
+          this.messages = messages;
+        }
+        this.messagePageNo = pageNo;
+        this.messagePageSize = res.pageSize || CHAT_MESSAGE_PAGE_SIZE;
+        this.messageCount = res.count || 0;
+        // 空页，或页码 × 每页条数 已覆盖总条数时，没有更早的消息了
+        this.messageFinished = list.length == 0 || pageNo * this.messagePageSize >= this.messageCount;
+      } finally {
+        if (seq === messageSeq) {
+          this.messageLoading = false;
+        }
+      }
+    },
+
+    // 向上滚动加载更早的消息（倒序翻页）
+    async loadMoreMessages() {
+      if (this.messageLoading || this.messageFinished) {
+        return;
+      }
+      await this.loadMessages(this.conversationId, this.messagePageNo + 1, true);
+    },
+
+    // 切换会话并加载最新一页消息
     async handleSelect(item: Recordable) {
       this.selectConversation(item);
-      const list = (await aiAgentChatMessage({ conversationId: item.id }).catch(() => [])) || [];
-      // 历史消息兜底：后端已裁剪隐藏上下文，这里再剥一次，避免旧数据把标记显示出来
-      this.messages = list.map((msg: Recordable) =>
-        msg?.messageType == 'USER' && typeof msg.text === 'string' ? { ...msg, text: msg.text } : msg,
-      );
+      await this.loadMessages(item.id);
     },
 
     // 按会话编号切换（下拉选择）
@@ -581,6 +663,9 @@ export function useAiAgentChat(options: UseAiAgentChatOptions = {}) {
           index = list.map((item) => item.messageType).lastIndexOf('ASSISTANT');
         }
         this.messages = list;
+        // 已取回全部消息，标记分页加载完毕，避免再按页重复追加
+        this.messageCount = list.length;
+        this.messageFinished = true;
         message = this.messages[index];
         // 等待消息列表同步到聊天组件后再触发，避免组件内仍持有旧数组
         await nextTick();
