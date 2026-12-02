@@ -1,0 +1,16 @@
+
+第三方依赖 License 特别声明 (Third-Party License Notices):
+
+1. MIT：Vue、antdv-next、@v-c/*、axios、dayjs、lodash-es、pinia、vue-router、vue-i18n、
+   @wangeditor/*、vditor、markdown-it、katex、@traptitech/markdown-it-katex、
+   markdown-it-link-attributes、monaco-editor、cropperjs、print-js、sortablejs、
+   vite、unocss（vite、unocss 仅构建期使用）
+2. Apache-2.0：Apache ECharts、SheetJS（xlsx、cfb、ssf、codepage、adler-32、crc-32、
+   frac、wmf、word）、Less、TypeScript、diff-match-patch、htm、eve-raphael
+3. bpmn.io 生态其它组件：diagram-js、bpmnlint、bpmn-auto-layout、bpmn-js-bpmnlint、
+   bpmn-js-color-picker、bpmn-js-differ、bpmn-js-token-simulation、
+   bpmn-js-create-append-anything、@bpmn-io/align-to-origin 使用 MIT
+4. CC-BY-4.0: caniuse-lite —— 浏览器兼容性数据（仅构建期使用，须留署名）
+5. BSD-3-Clause：highlight.js、qs、source-map-js、zrender
+6. WTFPL 或 MIT：spark-md5
+7. 0BSD：tslib
