@@ -13,7 +13,10 @@ export let i18n: ReturnType<typeof createI18n>;
 import fallbackLocale from './lang/zh_CN';
 
 // 懒加载其他语言包，每个语言文件会成为独立 chunk（zh_CN 已静态导入，getLocaleMessages 中跳过）
-const localeLoaders = import.meta.glob<{ default: { message: Record<string, any> } }>('./lang/*.ts');
+const localeLoaders = import.meta.glob<{ default: { message: Record<string, any> } }>([
+  './lang/*.ts',
+  '!./lang/zh_CN.ts',
+]);
 
 // 已加载的语言包缓存
 const loadedLocaleMessages: Record<string, Record<string, any>> = {};
