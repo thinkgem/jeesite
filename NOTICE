@@ -1,0 +1,35 @@
+
+第三方依赖 License 特别声明 (Third-Party License Notices):
+
+【数据库驱动】
+1. MySQL Connector/J —— GPL-2.0（附 Universal FOSS Exception）
+2. H2 Database（嵌入式数据库）—— MPL-2.0 或 EPL-1.0（双许可）
+3. Oracle JDBC 驱动（ojdbc8）—— Oracle Free Use Terms and Conditions (FUTC)
+4. 达梦 JDBC（DmJdbcDriver18）、人大金仓 JDBC（kingbase8）—— 由相应数据库厂商提供，遵循其厂商授权协议
+（另：PostgreSQL JDBC 为 BSD-2-Clause、SQL Server JDBC 为 MIT，均属宽松许可。）
+
+【服务端组件】
+1. Logback —— EPL-1.0 或 LGPL-2.1（双许可）
+2. JSqlParser —— LGPL-2.1 或 Apache-2.0（双许可）
+3. Jakarta EE API（jakarta.servlet-api、jakarta.transaction-api、jakarta.mail 等）
+   —— EPL-2.0 或 GPL-2.0（含 Classpath Exception）
+4. LibreOffice —— MPL-2.0 / LGPL-3.0（可选外部组件，用于文档转换与预览）
+5. JUnit Jupiter（仅测试）—— EPL-2.0
+
+【前端组件】
+1. Font Awesome 4.6.3 —— 图标字体 SIL OFL 1.1，CSS 为 MIT
+2. jqGrid 4.7 —— MIT 或 GPLv2（双许可）
+3. wdScrollTab（TabPanel.js）—— LGPL
+4. jQuery Form Plugin（jquery.form.js）—— LGPL-2.1+ 或 MIT（双许可）
+5. jQuery Layout（jquery.layout.js）、qTip2 —— GPL 或 MIT（双许可）
+6. OFDView（cnofd.js，OFD 版式文件预览组件）—— cnofd 所有，Apache-2.0 许可
+7. JSZip-utils —— MIT 或 GPLv3（双许可）
+
+其余组件采用 Apache-2.0、MIT、BSD 等宽松许可，例如：
+Spring Boot、Spring Framework、MyBatis、Druid、Shiro、Quartz、Liquibase、
+Apache POI、Apache Tika、Flowable、ShardingSphere、MinIO、各云存储 SDK、
+UReport2、JODConverter、Knife4j、WxJava、Beetl；
+jQuery、jQuery UI、Bootstrap、AdminLTE、iCheck、Select2、layer/laydate/laytpl、
+zTree、jQuery Validation、toastr、timeago、inputmask、slimScroll、Cropper、
+bootstrap-colorpicker、Ace、ECharts、pdf.js、Swiper、MUI、UEditor、WebUploader、
+hls.js/flv.js/mpegts.js、nvd3、moment、AngularJS 系列等。
