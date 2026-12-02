@@ -24,7 +24,10 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.http.MediaType;
 import org.springframework.http.codec.ServerSentEvent;
-import org.springframework.web.bind.annotation.*;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RestController;
 import reactor.core.publisher.Flux;
 
 import java.util.List;
@@ -50,15 +53,11 @@ public class AiAgentChatController extends BaseController {
 	private AiChatService aiChatService;
 
 	/**
-	 * 对话消息列表（消息表）
+	 * 对话消息列表（消息表），会话不存在或不属于当前用户时返回空列表
 	 */
 	@GetMapping("message")
 	public List<Map<String, Object>> message(String conversationId) {
 		List<Map<String, Object>> list = ListUtils.newArrayList();
-		// 会话不存在或不属于当前用户时，返回空列表
-		if (aiChatService.getChatConversation(conversationId) == null) {
-			return list;
-		}
 		for (AiChatMessage aiChatMessage : aiChatService.findChatMessageList(conversationId)) {
 			list.add(toMessageItem(aiChatMessage));
 		}
@@ -181,9 +180,7 @@ public class AiAgentChatController extends BaseController {
 	 */
 	@GetMapping("delete")
 	public String delete(String id) {
-		if (aiChatService.getChatConversation(id) == null) {
-			throw new ServiceException("对话不存在或无权访问：" + id);
-		}
+		// 会话归属由 Service 校验，不存在或不属于当前用户时抛出异常
 		aiChatService.deleteChatConversation(id);
 		return renderResult(Global.TRUE, text("删除成功"), id);
 	}
@@ -192,7 +189,7 @@ public class AiAgentChatController extends BaseController {
 	 * 保存上传图片与聊天会话的关系，供后端多模态识图读取、以及切换会话时回显
 	 */
 	@PostMapping("file/save")
-	public String fileSave(@RequestParam String id, String fileUploadIds, String delFileUploadIds) {
+	public String fileSave(String id, String fileUploadIds, String delFileUploadIds) {
 		aiChatService.saveChatFile(id, fileUploadIds, delFileUploadIds);
 		return renderResult(Global.TRUE, text("保存成功"), id);
 	}
@@ -220,7 +217,7 @@ public class AiAgentChatController extends BaseController {
 	 */
 	@PostMapping("saveModel")
 	public String saveModel(String id, String modelCode) {
-		// 演示模式下也允许切换模型，保证对话界面可正常使用
+		Global.assertDemoMode();
 		if (StringUtils.isBlank(modelCode)) {
 			throw new ServiceException("请选择模型");
 		}
@@ -232,8 +229,9 @@ public class AiAgentChatController extends BaseController {
 		if (model == null) {
 			throw new ServiceException("AI模型不存在：" + modelCode);
 		}
+		// 只更新模型列，避免整体保存时牵动工具、MCP、向量库等关联配置
 		agent.setModel(model);
-		aiAgentService.save(agent);
+		aiAgentService.updateModel(agent);
 		return renderResult(Global.TRUE, text("模型已切换"), modelCode);
 	}
 
@@ -246,14 +244,14 @@ public class AiAgentChatController extends BaseController {
 	 * 流以 {@code data: [DONE]} 结束。
 	 */
 	@PostMapping(value = "completions", produces = MediaType.TEXT_EVENT_STREAM_VALUE)
-	public Flux<ServerSentEvent<?>> completions(@RequestParam String id,
-			String agentId, @RequestParam String message) {
+	public Flux<ServerSentEvent<?>> completions(String id, String agentId, String message) {
 		if (StringUtils.isBlank(agentId)) {
 			throw new ServiceException("请选择智能体");
 		}
-		if (aiChatService.getChatConversation(id) == null) {
-			throw new ServiceException("对话不存在或无权访问：" + id);
+		if (StringUtils.isBlank(id)) {
+			throw new ServiceException("请选择对话");
 		}
+		// 会话归属由 Service 在读取对话上下文时校验，避免通过会话编号越权读取他人对话
 		AiAgent agent = aiAgentService.get(agentId, false);
 		if (agent == null) {
 			throw new ServiceException("智能体不存在：" + agentId);
@@ -273,14 +271,14 @@ public class AiAgentChatController extends BaseController {
 	 * @param context 本轮隐藏上下文（如可填写表单的字段结构），与首次发送一致，保证输出格式不变
 	 */
 	@PostMapping(value = "regenerate", produces = MediaType.TEXT_EVENT_STREAM_VALUE)
-	public Flux<ServerSentEvent<?>> regenerate(@RequestParam String id,
-			@RequestParam String agentId, String messageId, String context) {
+	public Flux<ServerSentEvent<?>> regenerate(String id, String agentId, String messageId, String context) {
 		if (StringUtils.isBlank(agentId)) {
 			throw new ServiceException("请选择智能体");
 		}
-		if (aiChatService.getChatConversation(id) == null) {
-			throw new ServiceException("对话不存在或无权访问：" + id);
+		if (StringUtils.isBlank(id)) {
+			throw new ServiceException("请选择对话");
 		}
+		// 会话归属由 Service 校验，避免通过会话编号删除他人消息并重新生成
 		AiAgent agent = aiAgentService.get(agentId, false);
 		if (agent == null) {
 			throw new ServiceException("智能体不存在：" + agentId);

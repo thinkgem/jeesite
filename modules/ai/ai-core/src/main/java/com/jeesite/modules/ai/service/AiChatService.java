@@ -175,7 +175,7 @@ public class AiChatService extends CrudService<AiChatDao, AiChat> {
 			return null;
 		}
 		if (StringUtils.isNotBlank(chat.getCreateBy())
-				&& !chat.getCreateBy().equals(getUserId())) {
+				&& !chat.getCreateBy().equals(UserUtils.getUser().getUserCode())) {
 			return null;
 		}
 		return chat;
@@ -227,8 +227,9 @@ public class AiChatService extends CrudService<AiChatDao, AiChat> {
 		if (where == null || page == null) {
 			return new Page<>();
 		}
-		// 限制每页条数：未指定或超出上限时取后端配置值
-		page.setPageSize(page.getPageSize() > 0 ? page.getPageSize() : CHAT_LIST_PAGE_SIZE);
+		// 限制每页条数：未指定或超出上限时取后端配置值 ai.chat.listPageSize
+		page.setPageSize(page.getPageSize() > 0 && page.getPageSize() <= CHAT_LIST_PAGE_SIZE
+				? page.getPageSize() : CHAT_LIST_PAGE_SIZE);
 		where.setPage(page);
 		return findPage(where);
 	}
@@ -239,8 +240,8 @@ public class AiChatService extends CrudService<AiChatDao, AiChat> {
 	 * @return 查询条件，取不到当前用户时返回 null
 	 */
 	private AiChat buildChatConversationWhere(AiChat aiChat) {
-		String userId = getUserId();
-		if (StringUtils.isBlank(userId)) {
+		String userCode = UserUtils.getUser().getUserCode();
+		if (StringUtils.isBlank(userCode)) {
 			return null;
 		}
 		AiChat where = new AiChat();
@@ -248,7 +249,7 @@ public class AiChatService extends CrudService<AiChatDao, AiChat> {
 			where.setAgentId(aiChat.getAgentId());
 		}
 		// 只查询本人创建的会话
-		where.sqlMap().getWhere().and("create_by", QueryType.EQ, userId);
+		where.sqlMap().getWhere().and("create_by", QueryType.EQ, userCode);
 		return where;
 	}
 
@@ -268,10 +269,8 @@ public class AiChatService extends CrudService<AiChatDao, AiChat> {
 	 */
 	@Transactional
 	public void deleteChatConversation(AiChat aiChat) {
-		AiChat chat = getChatConversation(aiChat);
-		if (chat == null) {
-			return;
-		}
+		// 校验会话归属：不存在或不属于当前用户时抛出异常，避免删除静默成功
+		AiChat chat = checkChatConversation(aiChat == null ? null : aiChat.getId());
 		AiChatMessage where = new AiChatMessage();
 		where.setConvId(chat.getId());
 		aiChatMessageService.clearChatMessages(where);
@@ -307,13 +306,13 @@ public class AiChatService extends CrudService<AiChatDao, AiChat> {
 	/**
 	 * 查询对话消息列表（按创建时间正序，仅限本人会话）
 	 * @param conversationId 会话编号
+	 * @return 消息列表，会话不存在或不属于当前用户（含他人会话）时返回空列表
 	 */
 	public List<AiChatMessage> findChatMessageList(String conversationId) {
-		if (StringUtils.isBlank(conversationId)) {
+		// 会话不存在或不属于当前用户（含他人会话）时返回空列表，与 findChatMessagePage 保持一致
+		if (StringUtils.isBlank(conversationId) || getChatConversation(conversationId) == null) {
 			return ListUtils.newArrayList();
 		}
-		// 校验会话归属，避免通过会话编号读取他人对话消息
-		checkChatConversation(conversationId);
 		AiChatMessage where = new AiChatMessage();
 		where.setConvId(conversationId);
 		return aiChatMessageService.findChatMessageList(where);
@@ -331,7 +330,7 @@ public class AiChatService extends CrudService<AiChatDao, AiChat> {
 	 */
 	public Page<AiChatMessage> findChatMessagePage(String conversationId, int pageNo, int pageSize) {
 		// 每页条数：未指定或超出上限时取后端配置 ai.chat.messagePageSize
-		int size = pageSize > 0 ? pageSize : CHAT_MESSAGE_PAGE_SIZE;
+		int size = pageSize > 0 && pageSize <= CHAT_MESSAGE_PAGE_SIZE ? pageSize : CHAT_MESSAGE_PAGE_SIZE;
 		int fromEnd = Math.max(pageNo, 1);
 		// 会话不存在或不属于当前用户（含他人会话）时，返回空分页
 		if (StringUtils.isBlank(conversationId) || getChatConversation(conversationId) == null) {
@@ -1116,7 +1115,7 @@ public class AiChatService extends CrudService<AiChatDao, AiChat> {
 	 */
 	public void saveChatFile(String conversationId, String fileUploadIds, String delFileUploadIds) {
 		if (StringUtils.isBlank(conversationId)) {
-			return;
+			throw new ServiceException(text("对话编号不能为空"));
 		}
 		// 校验会话归属，避免把图片关联到他人会话或删除他人会话的图片
 		checkChatConversation(conversationId);
@@ -1206,13 +1205,6 @@ public class AiChatService extends CrudService<AiChatDao, AiChat> {
 	 */
 	protected String getModelCode(AiModel aiModel) {
 		return aiModel != null ? aiModel.getModelCode() : null;
-	}
-
-	/**
-	 * 获取当前登录用户编号，取不到返回 null
-	 */
-	protected String getUserId() {
-		return UserUtils.getUser().getId();
 	}
 
 	/**
