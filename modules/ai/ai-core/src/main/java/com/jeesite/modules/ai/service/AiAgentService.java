@@ -78,6 +78,12 @@ public class AiAgentService extends CrudService<AiAgentDao, AiAgent> {
 		this.aiAgentVectorService = aiAgentVectorService;
 	}
 
+	@Override
+	public void addDataScopeFilter(AiAgent entity, String ctrlPermi) {
+		entity.sqlMap().getDataScope().addFilter("dsfAiAgent",
+				"AiAgent", "a.id", "a.create_by", ctrlPermi);
+	}
+
 	/**
 	 * 获取智能体当前配置的模型（含模型选项，用于价格计算）
 	 * @param aiAgent 智能体
@@ -504,6 +510,19 @@ public class AiAgentService extends CrudService<AiAgentDao, AiAgent> {
 		if (aiAgent.getVectorBizTypes() != null) {
 			aiAgentVectorService.saveAgentVectors(aiAgent.getId(), vectorBizTypes);
 		}
+	}
+
+	/**
+	 * 更新智能体使用的模型（只更新模型编码，不重建工具、MCP、向量库等关联表）
+	 * @param aiAgent 智能体（id 为智能体编号，model 为模型）
+	 */
+	@Transactional
+	public void updateModel(AiAgent aiAgent) {
+		if (aiAgent == null || StringUtils.isBlank(aiAgent.getId())) {
+			return;
+		}
+		aiAgent.preUpdate();
+		dao.updateModel(aiAgent);
 	}
 
 	/**

@@ -40,4 +40,11 @@ public interface AiAgentDao extends CrudDao<AiAgent> {
 	@SelectProvider(type = SelectSqlProvider.class, method = "findList")
 	List<AiAgent> findList(AiAgent entity);
 
+	/**
+	 * 更新智能体使用的模型编码（只更新模型列，不重建工具、MCP、向量库等关联表）
+	 * @param entity 智能体（id 为智能体编号，model.modelCode 为模型编码）
+	 * @return 更新条数
+	 */
+	long updateModel(AiAgent entity);
+
 }

@@ -11,5 +11,12 @@
 		</where>
 		ORDER BY ${sqlMap.order.toSql()}
 	</select> -->
-	
+
+	<!-- 仅更新智能体使用的模型，不牵动工具、MCP、向量库等关联表 -->
+	<update id="updateModel">
+		UPDATE ${_prefix}ai_agent SET
+			model_code = #{model.modelCode}
+		WHERE id = #{id}
+	</update>
+
 </mapper>
