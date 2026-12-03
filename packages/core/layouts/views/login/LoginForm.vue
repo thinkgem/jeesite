@@ -94,6 +94,7 @@
   import { useUserStore } from '@jeesite/core/store/modules/user';
   import { LoginStateEnum, useLoginState, useFormRules, useFormValid } from './useLogin';
   import { userInfoApi } from '@jeesite/core/api/sys/login';
+  import { useQuery } from '@jeesite/core/hooks/web/usePage';
   import { ValidCode } from '@jeesite/core/components/ValidCode';
 
   const ACol = Col;
@@ -102,6 +103,7 @@
   const { t } = useI18n();
   const { showMessage, notification } = useMessage();
   const userStore = useUserStore();
+  const query = useQuery();
 
   const { setLoginState, getLoginState } = useLoginState();
 
@@ -165,6 +167,7 @@
           username: data.account,
           validCode: data.validCode,
           rememberMe: unref(rememberMe.value),
+          __url: query.value.__url || '',
         }),
       );
       if (res.isValidCodeLogin) {

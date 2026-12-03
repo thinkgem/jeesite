@@ -149,6 +149,11 @@ export const useUserStore = defineStore('app-user', {
         permissionStore.setDynamicAddedRoute(true);
       }
       if (goHome) {
+        const { ctxAdminPath } = useGlobSetting();
+        if (res.__url && res.__url != ctxAdminPath + '/index') {
+          window.location.replace(res.__url);
+          return res.user || null;
+        }
         const currentRoute = router.currentRoute.value;
         let path = currentRoute.query.redirect;
         if (path !== '/') {

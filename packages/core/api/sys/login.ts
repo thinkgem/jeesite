@@ -18,6 +18,7 @@ export interface LoginParams {
   password: string;
   validCode?: string;
   rememberMe?: boolean;
+  __url?: string;
 }
 
 export interface LoginResult {
@@ -45,6 +46,7 @@ export interface LoginResult {
   switchOffice: boolean;
   officeCode: string;
   officeName: string;
+  __url?: string;
 }
 
 export interface AuthInfo {
