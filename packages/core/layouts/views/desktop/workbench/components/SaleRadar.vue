@@ -1,11 +1,14 @@
 <template>
-  <Card title="销售统计" :loading="loading">
-    <div ref="chartRef" :style="{ width, height }"></div>
+  <Card title="销售统计">
+    <ChartSkeleton :loading="loading" :style="{ width, height }">
+      <div ref="chartRef" class="h-full w-full"></div>
+    </ChartSkeleton>
   </Card>
 </template>
 <script lang="ts" setup>
   import { Ref, ref, shallowRef, watch } from 'vue';
   import { Card } from 'antdv-next';
+  import { ChartSkeleton } from '@jeesite/core/components/Chart';
   import { useECharts } from '@jeesite/core/hooks/web/useECharts';
 
   const props = defineProps({

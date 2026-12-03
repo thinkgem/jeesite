@@ -1,15 +1,12 @@
 <template>
-  <Card title="转化率" :loading="loading">
-    <div ref="chartRef" class="h-75 w-full"></div>
-  </Card>
+  <div ref="chartRef" class="h-full w-full"></div>
 </template>
 <script lang="ts" setup>
-  import { onMounted, Ref, ref, shallowRef } from 'vue';
-  import { Card } from 'antdv-next';
+  import { onMounted, Ref, shallowRef } from 'vue';
   import { useECharts } from '@jeesite/core/hooks/web/useECharts';
   import type { EChartsOption } from 'echarts';
 
-  const loading = ref(true);
+  const emit = defineEmits(['ready']);
   const chartRef = shallowRef<HTMLDivElement | null>(null);
   const { setOptions } = useECharts(chartRef as Ref<HTMLDivElement>);
 
@@ -100,7 +97,8 @@
     // 此处写后端 API 获取 options 数据
     setTimeout(() => {
       setOptions(options);
-      loading.value = false;
+      // setOptions 内部延迟绘制，等图表画出后再通知外层撤掉骨架屏
+      setTimeout(() => emit('ready'), 80);
     }, 900);
   });
 </script>

@@ -1,15 +1,12 @@
 <template>
-  <Skeleton active :paragraph="{ rows: 5 }" :loading="loading">
-    <div ref="chartRef" class="h-70 w-full"></div>
-  </Skeleton>
+  <div ref="chartRef" class="h-full w-full"></div>
 </template>
 <script lang="ts" setup>
-  import { onMounted, ref, Ref, shallowRef } from 'vue';
-  import { Skeleton } from 'antdv-next';
+  import { onMounted, Ref, shallowRef } from 'vue';
   import { useECharts } from '@jeesite/core/hooks/web/useECharts';
   import type { EChartsOption } from 'echarts';
 
-  const loading = ref(true);
+  const emit = defineEmits(['ready']);
   const chartRef = shallowRef<HTMLDivElement | null>(null);
   const { setOptions } = useECharts(chartRef as Ref<HTMLDivElement>);
 
@@ -103,7 +100,10 @@
       ],
     };
     // 此处写后端 API 获取 options 数据
-    setOptions(options);
-    loading.value = false;
+    setTimeout(() => {
+      setOptions(options);
+      // setOptions 内部延迟绘制，等图表画出后再通知外层撤掉骨架屏
+      setTimeout(() => emit('ready'), 80);
+    }, 900);
   });
 </script>
