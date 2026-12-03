@@ -218,15 +218,14 @@ public class LoginController extends BaseController{
 		if (StringUtils.isBlank(successUrl)){
 			successUrl = (String)request.getAttribute("__url");
 		}
-		// 登录后重定向地址验证，如果是非法地址，则指定默认的登录成功地址
-		if (!ServletUtils.isAllowRedirects(request, successUrl) || StringUtils.isBlank(successUrl)){
-			successUrl = Global.getProperty("shiro.successUrl");
+		// 登录后重定向地址验证，如果是非法地址，则清空地址
+		if (!ServletUtils.isAllowRedirects(request, successUrl)){
+			successUrl = StringUtils.EMPTY;
 		}
 		
 		// 登录操作如果是Ajax操作，直接返回登录信息字符串。
 		if (ServletUtils.isAjaxRequest(request)){
 			model.addAttribute("result", Global.TRUE);
-			// 如果是登录，则返回登录成功信息，否则返回获取成功信息
 			if (isLogin){
 				model.addAttribute("message", text("sys.login.success"));
 			}else{
@@ -234,17 +233,22 @@ public class LoginController extends BaseController{
 			}
 			model.addAttribute("sessionid", session.getId());
 			FormFilter.sessionIdCookieSaveTo(request, response, session);
-			if (!StringUtils.contains(successUrl, "://")){
-				successUrl = Global.getCtxPath() + successUrl;
+			// 告诉浏览器登录后跳转的页面（已经过校验）
+			if (StringUtils.isNotBlank(successUrl)){
+				model.addAttribute("__url", successUrl);
 			}
-			model.addAttribute("__url", successUrl); // 告诉浏览器登录后跳转的页面
 			// 初始密码策略和密码修改策略验证（0：关闭；1：提醒用户；2：强制修改初始或旧密码）
 			String modifyPasswordMsg = PwdUtils.getModifyPasswordMsg(user, model);
-			model.addAttribute("modifyPasswordMsg", modifyPasswordMsg);
+			if (StringUtils.isNotBlank(modifyPasswordMsg)){
+				model.addAttribute("modifyPasswordMsg", modifyPasswordMsg);
+			}
 			return ServletUtils.renderObject(response, model);
 		}
 		// 如果是登录操作，则跳转到登录成功页
 		else if (isLogin){
+			if (StringUtils.isBlank(successUrl)){
+				successUrl = Global.getProperty("shiro.successUrl");
+			}
 			return REDIRECT + successUrl;
 		}
 
