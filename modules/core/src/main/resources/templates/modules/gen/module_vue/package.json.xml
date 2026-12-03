@@ -14,7 +14,8 @@
   "scripts": {
     "type:check": "vue-tsc --noEmit --skipLibCheck",
     "uninstall": "rimraf node_modules",
-    "update": "ncu -u"
+    "update:lock": "pnpm update",
+    "update:ncu": "ncu -u"
   },
   "dependencies": {
     "qs": "6.16.2"
