@@ -4,8 +4,8 @@
 -->
 <template>
   <div class="anticon" :class="getAppLogoClass" @click="goHome">
-    <img :src="publicPath + '/resource/img/logo.png'" v-show="!!!showTitle" />
-    <div class="ml-2 truncate md:opacity-100" :class="getTitleClass" v-show="showTitle">
+    <img class="mr-2" :src="publicPath + '/resource/img/logo.png'" v-show="!!!showTitle" />
+    <div class="truncate md:opacity-100" :class="getTitleClass" v-show="showTitle">
       {{ getTitle }}
     </div>
   </div>
