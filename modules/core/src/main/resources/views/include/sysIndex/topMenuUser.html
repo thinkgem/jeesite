@@ -1,6 +1,6 @@
 <li class="dropdown user-menu mr5">
 	<a href="javascript:" class="dropdown-toggle" data-toggle="dropdown" data-hover="dropdown">
-		<img src="${@user.getAvatarUrl().replaceFirst('/ctxPath', ctxPath)}" class="user-image">
+		<img src="${@user.getAvatarUrl()}" class="user-image">
 		<span class="hidden-xs">${user.userName,xss}</span>
 	</a>
 	<ul class="dropdown-menu">

@@ -153,11 +153,6 @@ public class ArticleTextUtils {
 			logger.debug("非法的链接地址，已忽略。href: {}，{}", href, e.toString());
 			return null;
 		}
-		// 去掉项目根路径，兼容 "/ctxPath/userfiles/..." 形式的地址
-		String ctxPath = Global.getCtxPath();
-		if (StringUtils.isNotBlank(ctxPath) && StringUtils.startsWith(path, ctxPath)) {
-			path = StringUtils.substring(path, ctxPath.length());
-		}
 		// 取 userfiles 之后的相对路径，其它目录（含外部地址）一律忽略
 		String relativePath = null;
 		for (String baseUrl : new String[]{Global.USERFILES_BASE_URL, "/userfiles"}) {

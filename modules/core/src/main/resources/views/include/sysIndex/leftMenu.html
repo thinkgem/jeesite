@@ -2,7 +2,7 @@
 	<div class="user-panel">
 		<div class="pull-left image">
 			<img data-href="${ctx}/sys/user/info" data-title="${text('个人中心')}" class="img-circle pointer"
-				src="${@user.getAvatarUrl().replaceFirst('/ctxPath', ctxPath)}">
+				src="${@user.getAvatarUrl()}">
 			<script src="${ctxStatic}/modules/sys/leftMenu.js"></script>
 		</div>
 		<div class="pull-left info">
