@@ -93,6 +93,7 @@ export type ComponentType =
   | 'Select'
   | 'TreeSelect'
   | 'ListSelect'
+  | 'LinesInput'
   | 'RadioButtonGroup'
   | 'RadioGroup'
   | 'Checkbox'

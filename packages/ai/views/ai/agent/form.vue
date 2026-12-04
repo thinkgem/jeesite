@@ -71,8 +71,9 @@
   import { Icon } from '@jeesite/core/components/Icon';
   import { BasicForm, FormSchema, useForm } from '@jeesite/core/components/Form';
   import { BasicDrawer, useDrawerInner } from '@jeesite/core/components/Drawer';
+  import { LinesInput } from '@jeesite/core/components/LinesInput';
   import { AiAgent, aiAgentSave, aiAgentForm } from '@jeesite/ai/api/ai/agent';
-  import { aiMcpListData, aiToolListData, LinesInput } from '@jeesite/ai';
+  import { aiMcpListData, aiToolListData } from '@jeesite/ai';
   import { CropperAvatar } from '@jeesite/core/components/Cropper';
   import { Markdown } from '@jeesite/core/components/Markdown';
   import { useGlobSetting } from '@jeesite/core/hooks/setting';

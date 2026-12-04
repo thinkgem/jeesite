@@ -30,6 +30,7 @@ import JeeSiteRadioButtonGroup from './components/JeeSiteRadioButtonGroup.vue';
 import FormGroup from './components/FormGroup.vue';
 
 import { ListSelect } from '@jeesite/core/components/ListSelect';
+import { LinesInput } from '@jeesite/core/components/LinesInput';
 import { BasicUpload } from '@jeesite/core/components/Upload';
 import { StrengthMeter } from '@jeesite/core/components/StrengthMeter';
 import { IconPicker } from '@jeesite/core/components/Icon';
@@ -67,6 +68,7 @@ componentMap.set('IconPicker', IconPicker);
 componentMap.set('InputCountDown', CountdownInput);
 
 componentMap.set('ListSelect', ListSelect);
+componentMap.set('LinesInput', LinesInput);
 componentMap.set('Upload', BasicUpload);
 componentMap.set('None', Input);
 componentMap.set('Divider', Divider);
