@@ -6,8 +6,8 @@
 export const linesInputProps = {
   // 绑定值：多条内容按 separator 拼接成一个字符串
   value: { type: String, default: '' },
-  // 分隔符：默认换行符（保存时以回车分隔），可传 ','、';' 等任意字符
-  separator: { type: String, default: '\n' },
+  // 分隔符：默认英文逗号（保存时以逗号拼接），可传 ';'、'\n' 等任意字符
+  separator: { type: String, default: ',' },
   placeholder: { type: String, default: '' },
   maxlength: { type: Number, default: 200 },
   // 至少保留几行

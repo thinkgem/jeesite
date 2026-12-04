@@ -32,6 +32,7 @@
       <template #problem="{ model }">
         <LinesInput
           v-model:value="model.problem"
+          separator="\n"
           :addText="t('添加预设问题')"
           :removeText="t('删除')"
           :placeholder="t('请输入预设问题')"
@@ -42,6 +43,7 @@
       <template #shortcut="{ model }">
         <LinesInput
           v-model:value="model.shortcut"
+          separator="\n"
           :addText="t('添加快捷指令')"
           :removeText="t('删除')"
           :placeholder="t('请输入快捷指令')"

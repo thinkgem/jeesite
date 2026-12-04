@@ -47,8 +47,8 @@
 
   const { t } = useI18n();
 
-  // 分隔符，未设置时按换行符处理
-  const separator = computed(() => props.separator || '\n');
+  // 分隔符，未设置时按英文逗号处理
+  const separator = computed(() => props.separator || ',');
 
   // 拆分：按分隔符拆分，去掉每行首尾空白与空行
   function toItems(value?: string): LineItem[] {
