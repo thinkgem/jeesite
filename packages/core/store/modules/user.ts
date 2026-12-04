@@ -20,7 +20,6 @@ import { RouteRecordRaw } from 'vue-router';
 import { PAGE_NOT_FOUND_ROUTE } from '@jeesite/core/router/routes/basic';
 import { useGlobSetting } from '@jeesite/core/hooks/setting';
 import { mitt, Emitter } from '@jeesite/core/utils/mitt';
-import { publicPath } from '@jeesite/core/utils/env';
 
 const { showMessage, createConfirm } = useMessage();
 
@@ -88,9 +87,8 @@ export const useUserStore = defineStore('app-user', {
       const info: UserInfo = res?.user;
       if (res && info) {
         const { ctxPath } = useGlobSetting();
-        let url = info.avatarUrl || '/ctxPath/static/images/user1.jpg';
-        url = url.replace('/ctxPath/', ctxPath + '/');
-        info.avatarUrl = url || publicPath + '/resource/img/logo.png';
+        // 头像地址已由服务端拼接上下文路径，直接使用
+        info.avatarUrl = info.avatarUrl || ctxPath + '/static/images/user1.jpg';
         info.homePath = res.desktopUrl;
         info.roleList = res.roleList;
         info.postList = res.postList;

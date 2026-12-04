@@ -154,9 +154,8 @@
 
   function getAvatar(item: Recordable) {
     const { ctxPath } = useGlobSetting();
-    let url = item.avatarUrl || '/ctxPath/static/images/user1.jpg';
-    url = url.replace('/ctxPath/', ctxPath + '/');
-    return url;
+    // 头像地址已由服务端拼接上下文路径，直接使用
+    return item.avatarUrl || ctxPath + '/static/images/user1.jpg';
   }
 
   function pageChange(p: number, pz: number) {
