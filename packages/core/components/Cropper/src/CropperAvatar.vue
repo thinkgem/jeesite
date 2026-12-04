@@ -17,7 +17,9 @@
     <CopperModal
       @register="register"
       @upload-success="handleUploadSuccess"
+      @clear="handleClear"
       :uploadApi="uploadApi"
+      :showClear="showClear"
       :value="sourceValue"
     />
   </div>
@@ -35,6 +37,7 @@
     width: { type: [String, Number], default: '200px' },
     value: { type: String },
     showBtn: { type: Boolean, default: true },
+    showClear: { type: Boolean, default: false },
     btnProps: { type: Object as PropType<ButtonProps> },
     btnText: { type: String, default: '' },
     uploadApi: {
@@ -42,7 +45,7 @@
     },
   });
 
-  const emit = defineEmits(['update:value', 'change']);
+  const emit = defineEmits(['update:value', 'change', 'clear']);
 
   const sourceValue = ref(props.value || '');
   const [register, { openModal, closeModal }] = useModal();
@@ -76,6 +79,11 @@
     sourceValue.value = source;
     emit('change', source);
     // createMessage.success(t('component.cropper.uploadSuccess'));
+  }
+
+  // 清除头像，交由父组件处理默认头像及提交参数
+  function handleClear() {
+    emit('clear');
   }
 
   defineExpose({ openModal: openModal.bind(null, true), closeModal });

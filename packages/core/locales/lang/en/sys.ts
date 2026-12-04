@@ -130,6 +130,7 @@ export default {
     email: 'Email',
     mobile: 'Mobile',
     phone: 'Phone',
+    sex: 'Gender',
     sign: 'Sign',
     changeAvatar: 'Change Avatar',
     updateBtn: 'Update Info',

@@ -18,6 +18,7 @@
         <div class="jeesite-cropper-am-cropper">
           <CropperImage
             v-if="src"
+            :key="src"
             :src="src"
             height="300px"
             :circled="circled"
@@ -28,9 +29,9 @@
 
         <div class="jeesite-cropper-am-toolbar">
           <Upload :fileList="[]" accept="image/*" :beforeUpload="handleBeforeUpload">
-            <Tooltip :title="t('component.cropper.selectImage')" placement="bottom">
-              <a-button size="small" preIcon="i-ant-design:upload-outlined" type="primary" />
-            </Tooltip>
+            <a-button size="small" preIcon="i-ant-design:upload-outlined" type="primary">
+              {{ t('component.cropper.selectImage') }}
+            </a-button>
           </Upload>
           <Space>
             <Tooltip :title="t('component.cropper.btn_reset')" placement="bottom">
@@ -113,10 +114,15 @@
         </template>
       </div>
     </div>
+    <template #centerFooter>
+      <a-button v-if="showClear" preIcon="i-ant-design:clear-outlined" @click="handleClear">
+        {{ t('component.cropper.clearText') }}
+      </a-button>
+    </template>
   </BasicModal>
 </template>
 <script lang="ts" setup name="CropperModal">
-  import { ref } from 'vue';
+  import { ref, watch } from 'vue';
   import CropperImage from './Cropper.vue';
   import { Space, Upload, Avatar, Tooltip } from 'antdv-next';
   import { BasicModal, useModalInner } from '@jeesite/core/components/Modal';
@@ -130,17 +136,27 @@
   const props = defineProps({
     value: { type: String, default: '' },
     circled: { type: Boolean, default: true },
+    showClear: { type: Boolean, default: false },
     uploadApi: {
       type: Function as PropType<(params: apiFunParams) => Promise<any>>,
     },
   });
 
-  const emit = defineEmits(['upload-success', 'register']);
+  const emit = defineEmits(['upload-success', 'clear', 'register']);
 
   const src = ref(props.value);
   const previewSource = ref('');
   const cropper = ref<CropperToolbarApi>();
   let filename = '';
+
+  // 头像地址变化（如清除头像）时同步裁剪图片，避免残留上次的裁剪结果
+  watch(
+    () => props.value,
+    (v) => {
+      src.value = v;
+      previewSource.value = '';
+    },
+  );
 
   const [register, { closeModal, setModalProps }] = useModalInner();
   const { t } = useI18n();
@@ -168,6 +184,12 @@
 
   function handlerToolbar(event: string, arg?: number) {
     cropper?.value?.[event]?.(arg);
+  }
+
+  // 清除头像，由父组件标记清除并关闭弹窗
+  function handleClear() {
+    emit('clear');
+    closeModal();
   }
 
   async function handleOk() {

@@ -10,7 +10,9 @@
             :value="avatar"
             :btnText="t('sys.account.changeAvatar')"
             :btnProps="{ preIcon: 'i-ant-design:cloud-upload-outlined' }"
+            showClear
             @change="updateAvatar"
+            @clear="clearAvatar"
             width="150"
           />
         </div>
@@ -32,15 +34,17 @@
   import { BasicForm, FormSchema, useForm } from '@jeesite/core/components/Form';
   import { CollapseContainer } from '@jeesite/core/components/Container';
   import { CropperAvatar } from '@jeesite/core/components/Cropper';
-  import headerImg from '@jeesite/assets/images/header.jpg';
   import { useUserStore } from '@jeesite/core/store/modules/user';
   import { infoSaveBase } from '@jeesite/core/api/sys/user';
   import { userInfoApi } from '@jeesite/core/api/sys';
+  import { useGlobSetting } from '@jeesite/core/hooks/setting';
   // import { uploadApi } from '@jeesite/core/api/sys/upload';
 
   const { t } = useI18n();
   const { showMessage } = useMessage();
+  const { ctxPath } = useGlobSetting();
   const avatarBase64 = ref<string>('');
+  const avatarCleared = ref<boolean>(false);
   const userStore = useUserStore();
   const ARow = Row;
   const ACol = Col;
@@ -71,6 +75,15 @@
       colProps: { span: 18 },
     },
     {
+      field: 'sex',
+      component: 'RadioGroup',
+      label: t('sys.account.sex'),
+      componentProps: {
+        dictType: 'sys_user_sex',
+      },
+      colProps: { span: 18 },
+    },
+    {
       field: 'sign',
       component: 'InputTextArea',
       label: t('sys.account.sign'),
@@ -90,13 +103,30 @@
     setFieldsValue(data);
   });
 
+  // 默认头像：根据性别取 user1.jpg / user2.jpg
+  function getDefaultAvatar(sex?: string | number) {
+    return `${ctxPath}/static/images/user${sex || 1}.jpg`;
+  }
+
+  const defaultAvatar = computed(() => getDefaultAvatar(userStore.getUserInfo?.sex));
+
   const avatar = computed(() => {
-    const { avatarUrl } = userStore.getUserInfo;
-    return avatarUrl || headerImg;
+    if (avatarCleared.value) {
+      return defaultAvatar.value;
+    }
+    const avatarUrl = userStore.getUserInfo?.avatarUrl;
+    return avatarUrl || defaultAvatar.value;
   });
 
   function updateAvatar(source: string) {
     avatarBase64.value = source;
+    avatarCleared.value = false;
+  }
+
+  // 清除头像，提交时由服务端按 EMPTY 清空
+  function clearAvatar() {
+    avatarBase64.value = 'EMPTY';
+    avatarCleared.value = true;
   }
 
   async function handleSubmit() {
@@ -109,9 +139,16 @@
       const res = await infoSaveBase(data);
       const userInfoRes = await userInfoApi();
       const user = userInfoRes.user;
-      if (avatarBase64.value != '') {
+      if (avatarBase64.value === 'EMPTY') {
+        user.avatarUrl = getDefaultAvatar(user.sex);
+      } else if (avatarBase64.value != '') {
         user.avatarUrl = avatarBase64.value;
+      } else if (!user.avatarUrl) {
+        // 未设置头像时，按最新性别显示默认头像
+        user.avatarUrl = getDefaultAvatar(user.sex);
       }
+      avatarBase64.value = '';
+      avatarCleared.value = false;
       userStore.setUserInfo(userInfoRes);
       showMessage(res.message);
     } catch (error: any) {

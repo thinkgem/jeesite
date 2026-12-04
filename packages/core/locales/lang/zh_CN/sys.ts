@@ -130,6 +130,7 @@ export default {
     email: '电子邮箱',
     mobile: '手机号码',
     phone: '办公电话',
+    sex: '性别',
     sign: '个性签名',
     changeAvatar: '更换头像',
     updateBtn: '更新信息',

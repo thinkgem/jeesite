@@ -40,6 +40,7 @@ export interface UserInfo {
   loginCode: string;
   userName: string;
   avatarUrl: string;
+  sex?: string; // 用户性别（1男 2女）
   remarks?: string;
   roleList?: any[];
   postList?: any[];
