@@ -6,8 +6,10 @@
 <link rel="stylesheet" href="${ctxStatic}/modules/sys/sysLogin.css?${_version}">
 <div class="login-box" style="margin:4% auto 300px auto;">
 	<div class="login-logo">
-		<a href="${ctxPath}/account/forgetPwd"><b>${@Global.getConfig('productName')}</b>
-			<small>${@Global.getConfig('productVersion')}</small></a>
+		<a href="${ctxAdmin}/login">
+			<b>${@Global.getConfig('productName')}</b>
+			<small>${@Global.getConfig('productVersion')}</small>
+		</a>
 	</div>
 	<div class="login-box-body">
 		<form id="forgetForm" action="${ctxPath}/account/forgetPwd" method="post">
