@@ -70,10 +70,11 @@
       <Divider class="enter-x">{{ t('sys.login.otherSignIn') }}</Divider>
 
       <div class="enter-x flex justify-evenly jeesite-login-sign-in-way">
-        <Icon icon="i-simple-icons:gitee" color="#d81e06" size="28" @click="handleOauth2" />
-        <Icon icon="i-ant-design:qq-circle-filled" color="#2178e3" size="32" @click="handleOauth2" />
-        <Icon icon="i-ant-design:wechat-filled" color="#2eb60d" size="32" @click="handleOauth2" />
-        <Icon icon="i-ant-design:github-filled" color="#2c2c2c" size="32" @click="handleOauth2" />
+        <Icon icon="i-simple-icons:gitee" color="#d81e06" size="28" @click="handleOauth2('gitee')" />
+        <Icon icon="i-ant-design:qq-circle-filled" color="#2178e3" size="32" @click="handleOauth2('qq')" />
+        <Icon icon="i-ant-design:wechat-filled" color="#2eb60d" size="32" @click="handleOauth2('weixin_mp')" />
+        <Icon icon="i-ant-design:github-filled" color="#2c2c2c" size="32" @click="handleOauth2('github')" />
+        <Icon icon="i-fluent:code-js-16-filled" color="#2178e3" size="32" @click="handleOauth2('jeesite')" />
         <a href="https://gitee.com/thinkgem/jeesite-client" target="_blank" style="padding-top: 5px">
           <Icon icon="i-ant-design:windows-filled" size="32" style="vertical-align: middle" />
           <span class="pl-1" style="vertical-align: middle"> {{ t('客户端下载') }}</span>
@@ -195,8 +196,7 @@
     }
   }
 
-  function handleOauth2(event: Event) {
+  function handleOauth2(_type: string) {
     window.location.href = 'https://vue.jeesite.com/js/oauth2/login/gitee?state=vue';
-    event.preventDefault();
   }
 </script>
