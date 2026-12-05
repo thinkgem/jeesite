@@ -255,6 +255,20 @@ public class StringUtils extends org.apache.commons.lang3.StringUtils {
 	}
 
 	/**
+	 * 移除结尾的内容（忽略大小写）
+	 */
+    public static String removeEnd(final String str, final String remove) {
+        return Strings.CS.removeEnd(str, remove);
+    }
+
+	/**
+	 * 移除结尾的内容
+	 */
+    public static String removeEndIgnoreCase(final String str, final String remove) {
+        return Strings.CI.removeEnd(str, remove);
+    }
+
+	/**
 	 * 获取最后一个成功匹配的索引位置
 	 */
 	public static int lastIndexOf(final CharSequence seq, final CharSequence searchSeq) {
