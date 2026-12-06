@@ -303,12 +303,12 @@ a, a:hover, a:active, a:focus, .form-unit, th[aria-selected=true] .ui-jqgrid-sor
 .ui-jqgrid tr.ui-state-highlight.ui-row-ltr td {background-color:#1f1f1f;}
 /* .ui-jqgrid tr.ui-row-ltr td {border-right:0!important;} 解开注释，可去除表格单元格的竖边框线 */
 .ui-jqgrid .ui-jqgrid-frozen .ui-jqgrid-htable th div {height:46px!important;}
-.ui-jqgrid .ui-jqgrid-htable th div {padding:15px 0 15px 2px;}
+.ui-jqgrid .ui-jqgrid-htable th div {padding:15px 0 15px 4px;}
 .ui-jqgrid tr.jqgrow td {height: 49px;}
 .ui-jqgrid .actions .moreItems {border-radius: 10px;}
 .ui-jqgrid .actions .moreItems .btn {border-radius: 6px;}
 .table-form .ui-jqgrid .ui-jqgrid-frozen .ui-jqgrid-htable th div {height:36px!important;}
-.table-form .ui-jqgrid .ui-jqgrid-htable th div {padding:9px 0 8px 2px;}
+.table-form .ui-jqgrid .ui-jqgrid-htable th div {padding:9px 0 8px 4px;}
 .table-form .ui-jqgrid tr.jqgrow td {height: 39px;}
 
 .ui-jqgrid tr.jqgroup td, .ui-jqgrid tr.footrow td, .ui-jqgrid tr.jqfoot td {background:#323232;}

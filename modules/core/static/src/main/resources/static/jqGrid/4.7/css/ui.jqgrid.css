@@ -272,7 +272,7 @@ a.g-menu-item, a.soptclass, a.clearsearchclass { cursor: pointer; }
 /* header */
 .ui-jqgrid .ui-jqgrid-hdiv {line-height:15px;}
 .ui-jqgrid .ui-jqgrid-htable th {height:39px;}
-.ui-jqgrid .ui-jqgrid-htable th div {padding:9px 0 8px 2px;line-height:17px;}
+.ui-jqgrid .ui-jqgrid-htable th div {padding:9px 0 8px 4px;line-height:17px;}
 .ui-jqgrid .ui-jqgrid-labels th {border-right:1px solid #ddd;font-weight:normal;text-align:center;}
 .ui-jqgrid .ui-jqgrid-htable th.ui-th-column {border-bottom:1px solid #ddd;position:relative;overflow:visible;}
 .ui-jqgrid .ui-jqgrid-htable th.ui-th-column-header {border-bottom:1px solid #ddd;padding:5px 4px;}
