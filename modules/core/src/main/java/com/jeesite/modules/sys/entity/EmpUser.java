@@ -89,7 +89,7 @@ public class EmpUser extends User {
 	@Serial
 	private static final long serialVersionUID = 1L;
 	
-	private String[] codes; // 查询用
+	protected String[] codes; // 查询用
 
 	@ExcelFields({
 		@ExcelField(title = "归属机构", attrName = "employee.office", align = Align.CENTER, sort = 10, fieldType = OfficeType.class),

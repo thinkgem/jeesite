@@ -51,22 +51,22 @@ public class Office extends TreeEntity<Office> {
 	
 	@Serial
 	private static final long serialVersionUID = 1L;
-	private String officeCode;		// 机构编码
-	private String viewCode;		// 机构代码（作为显示用，多租户内唯一）
-	private String officeName;		// 机构名称
-	private String fullName;		// 机构全称
-	private String officeType;		// 机构类型（1：省级公司；2：市级公司；3：部门）
-	private String leader;		// 负责人
-	private String phone;		// 电话
-	private String address;		// 联系地址
-	private String zipCode;		// 邮政编码
-	private String email;		// 邮箱
+	protected String officeCode;		// 机构编码
+	protected String viewCode;		// 机构代码（作为显示用，多租户内唯一）
+	protected String officeName;		// 机构名称
+	protected String fullName;		// 机构全称
+	protected String officeType;		// 机构类型（1：省级公司；2：市级公司；3：部门）
+	protected String leader;		// 负责人
+	protected String phone;		// 电话
+	protected String address;		// 联系地址
+	protected String zipCode;		// 邮政编码
+	protected String email;		// 邮箱
 
 	@Hidden
 	@Schema(hidden = true)
-	private Extend extend;		// 扩展字段
+	protected Extend extend;		// 扩展字段
 
-	private String companyCode; // 根据公司查询机构，组织机构所属公司
+	protected String companyCode; // 根据公司查询机构，组织机构所属公司
 
 	protected String roleCodes;		// 关联的角色编号
 	protected String roleNames;		// 关联的角色名称

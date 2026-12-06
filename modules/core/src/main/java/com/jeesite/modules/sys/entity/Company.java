@@ -53,14 +53,14 @@ public class Company extends TreeEntity<Company> {
 
 	@Serial
 	private static final long serialVersionUID = 1L;
-	private String companyCode;     // 公司编码
-	private String viewCode;        // 公司代码
-	private String companyName;     // 公司名称
-	private String fullName;        // 公司全称
-	private Area area;              // 区域编码
-	private Extend extend;          // 扩展字段
+	protected String companyCode;     // 公司编码
+	protected String viewCode;        // 公司代码
+	protected String companyName;     // 公司名称
+	protected String fullName;        // 公司全称
+	protected Area area;              // 区域编码
+	protected Extend extend;          // 扩展字段
 
-	private final List<CompanyOffice> companyOfficeList = ListUtils.newArrayList();    // 公司所包含的部门信息
+	protected final List<CompanyOffice> companyOfficeList = ListUtils.newArrayList();    // 公司所包含的部门信息
 
 	public Company() {
 		this(null);

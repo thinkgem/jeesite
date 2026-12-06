@@ -4,14 +4,13 @@
  */
 package com.jeesite.modules.sys.entity;
 
-import jakarta.validation.constraints.Size;
-import jakarta.validation.constraints.NotBlank;
-
 import com.jeesite.common.entity.DataEntity;
 import com.jeesite.common.entity.TreeEntity;
 import com.jeesite.common.mybatis.annotation.Column;
 import com.jeesite.common.mybatis.annotation.Table;
 import com.jeesite.common.mybatis.mapper.query.QueryType;
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.Size;
 
 import java.io.Serial;
 
@@ -32,9 +31,9 @@ public class Area extends TreeEntity<Area> {
 
 	@Serial
 	private static final long serialVersionUID = 1L;
-	private String areaCode;		// 区域代码
-	private String areaName;		// 区域名称
-	private String areaType; 		// 区域类型（1：国家；2：省份、直辖市；3：地市；4：区县）
+	protected String areaCode;		// 区域代码
+	protected String areaName;		// 区域名称
+	protected String areaType; 		// 区域类型（1：国家；2：省份、直辖市；3：地市；4：区县）
 	
 	public Area(){
 		this(null);
