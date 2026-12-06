@@ -7,6 +7,7 @@ package com.jeesite.modules.config.web;
 import com.jeesite.common.config.Global;
 import com.jeesite.common.idgen.IdGen;
 import com.jeesite.common.lang.StringUtils;
+import com.jeesite.common.network.IpUtils;
 import com.jeesite.common.utils.LocaleUtils;
 import com.jeesite.common.web.http.ServletUtils;
 import jakarta.servlet.Filter;
@@ -48,7 +49,7 @@ public class GlobalFilterConfig {
 			} else {
 				HttpServletResponse response = (HttpServletResponse) servletResponse;
 				response.setStatus(403);
-				ServletUtils.renderString(response, Global.getText("访问拒绝"));
+				ServletUtils.renderResult(response, Global.FALSE, Global.getText("访问拒绝"));
 			}
 			LocaleUtils.removeTimeZoneAwareLocaleContext();
 			MDC.remove(TRACE_ID);
@@ -59,6 +60,10 @@ public class GlobalFilterConfig {
 	}
 
 	private boolean isAccessAllowed(ServletRequest request, ServletResponse response) {
+		// 本地地址始终允许访问，不受黑白名单限制
+		if (IpUtils.isLocalAddr(request.getRemoteAddr())) {
+			return true;
+		}
 		if (clearCacheTime == 0 || clearCacheTime != Global.getClearCacheTime()) {
 			allowPrefixes = Global.getConfigToArray("sys.filter.allowIpAddrs", StringUtils.EMPTY);
 			denyPrefixes = Global.getConfigToArray("sys.filter.denyIpAddrs", StringUtils.EMPTY);
