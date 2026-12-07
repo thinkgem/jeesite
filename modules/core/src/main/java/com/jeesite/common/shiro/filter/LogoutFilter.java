@@ -20,7 +20,7 @@ import org.slf4j.LoggerFactory;
 /**
  * 登出过滤器
  * @author ThinkGem
- * @version 2026-12-05
+ * @version 2026-12-07
  */
 public class LogoutFilter extends org.apache.shiro.web.filter.authc.LogoutFilter {
 	
@@ -32,8 +32,8 @@ public class LogoutFilter extends org.apache.shiro.web.filter.authc.LogoutFilter
 		try{
 			Subject subject = getSubject(request, response);
 			String logoutUrl = getLogoutUrl();
-			// 退出地址指向统一认证退出处理时，由该地址自行销毁本地会话（需要先读取会话中的 id_token）
-			boolean isOidcLogout = StringUtils.startsWith(logoutUrl, "/oauth2/logout-oidc");
+			// 退出地址指向 /oauth2/logout 开头的处理地址时，由该地址自行销毁本地会话（支持 OIDC 双向退出）
+			boolean isOidcLogout = StringUtils.startsWith(logoutUrl, "/oauth2/logout");
 	        //try/catch added for SHIRO-298:
 	        try {
 	        	Object principal = subject.getPrincipal();
@@ -50,7 +50,7 @@ public class LogoutFilter extends org.apache.shiro.web.filter.authc.LogoutFilter
 	        			logoutUrl += "param_userType=" + userType;
 	        		}
 	        	}
-				// 退出登录（logout-oidc 会自己处理 logout）
+				// 退出登录（oauth2 由目标地址自己处理 logout）
 				if (!isOidcLogout) {
 					subject.logout();
 				}
