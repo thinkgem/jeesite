@@ -119,7 +119,7 @@ public class ModuleController extends BaseController {
 		model.addAttribute("config", config);
 		// 生成后端文件路径
 		Set<String> genBaseDirList = SetUtils.newLinkedHashSet();
-		List<String> defaultBaseDirList = GenModuleUtils.getGenBaseDirList();
+		List<String> defaultBaseDirList = GenModuleUtils.getGenBaseDirList("modules");
 		genBaseDirList.addAll(moduleService.findGenBaseDirList(new Module()));
 		genBaseDirList.addAll(defaultBaseDirList);
 		model.addAttribute("genBaseDirList", genBaseDirList);
@@ -130,13 +130,14 @@ public class ModuleController extends BaseController {
 		}
 		// 生成前端文件路径
 		Set<String> genFrontDirList = SetUtils.newLinkedHashSet();
+		List<String> defaultFrontDirList = GenModuleUtils.getGenBaseDirList("packages");
 		genFrontDirList.addAll(moduleService.findGenFrontDirList(new Module()));
-		genFrontDirList.addAll(defaultBaseDirList);
+		genFrontDirList.addAll(defaultFrontDirList);
 		model.addAttribute("genFrontDirList", genFrontDirList);
 		if (StringUtils.isNotBlank(module.getGenFrontDir())) {
 			model.addAttribute("genFrontDir", module.getGenFrontDir());
 		} else {
-			model.addAttribute("genFrontDir", defaultBaseDirList.get(0));
+			model.addAttribute("genFrontDir", defaultFrontDirList.get(0));
 		}
 		if (module.getUpdateDate() != null) {
 			module.setLastUpdateDateTime(module.getUpdateDate().getTime());

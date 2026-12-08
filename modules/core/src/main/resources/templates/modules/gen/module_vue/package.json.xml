@@ -3,7 +3,7 @@
      No deletion without permission, or be held responsible to law. -->
 <template>
 	<name>package</name>
-	<filePath>${frontDir}/packages/${modulePath}</filePath>
+	<filePath>${frontDir}/${modulePath}</filePath>
 	<fileName>package.json</fileName>
 	<content><![CDATA[
 {

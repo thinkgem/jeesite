@@ -3,7 +3,7 @@
      No deletion without permission, or be held responsible to law. -->
 <template>
 	<name>index</name>
-	<filePath>${frontDir}/packages/${modulePath}</filePath>
+	<filePath>${frontDir}/${modulePath}</filePath>
 	<fileName>index.ts</fileName>
 	<content><![CDATA[
 

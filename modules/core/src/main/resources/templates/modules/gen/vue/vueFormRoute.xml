@@ -3,7 +3,7 @@
      No deletion without permission, or be held responsible to law. -->
 <template>
 	<name>vueFormRoute</name>
-	<filePath>${frontDir}/packages${modulePath}/views/${urlPrefix}</filePath>
+	<filePath>${frontDir}/views/${urlPrefix}</filePath>
 	<fileName>form.vue</fileName>
 	<content><![CDATA[
 <!--
