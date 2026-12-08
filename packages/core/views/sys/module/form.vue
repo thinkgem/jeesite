@@ -202,6 +202,7 @@
       component: 'Input',
       slot: 'genBaseDir',
       colProps: { md: 24, lg: 24 },
+      helpMessage: t('填写磁盘绝对路径，若不填写，则生成到默认的模块目录下'),
       ifShow: () => isCustomModule.value,
     },
     {
@@ -210,6 +211,7 @@
       component: 'Input',
       slot: 'genFrontDir',
       colProps: { md: 24, lg: 24 },
+      helpMessage: t('填写磁盘绝对路径，若不填写，则生成到默认的包目录下'),
       ifShow: () => isCustomModule.value,
     },
     {
@@ -231,7 +233,7 @@
   ];
 
   const [registerForm, { resetFields, setFieldsValue, updateSchema, validate }] = useForm({
-    labelWidth: 120,
+    labelWidth: 140,
     schemas: inputFormSchemas,
     baseColProps: { md: 24, lg: 12 },
   });
