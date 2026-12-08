@@ -6,7 +6,7 @@
 				<li><a href="${ctx}/search" target="_blank">全站搜索</a></li>
 				<li><a href="${ctx}/map-${site.id}" target="_blank">站点地图</a></li>
 				<li><a href="http://s.jeesite.com" target="_blank">技术支持</a></li>
-				<li><a href="${ctxPath}" target="_blank">后台管理</a></li>
+				<li><a href="${@Global.getConfigToBoolean('demoMode', 'false') ? 'https://vue.jeesite.com/cms/index' : ctxPath}" target="_blank">后台管理</a></li>
 			</ul>
 			<p>${site.copyright}</p>
 		</div>
