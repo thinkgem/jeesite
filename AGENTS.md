@@ -32,7 +32,7 @@ enabled: true
 | 权限 | `@RequiresPermissions("模块:实体:view")` | `@PreAuthorize` / `hasPermi` |
 | 操作日志 | 由 `LogInterceptor` → `LogUtils.saveLog` 统一记录 | 手写 `@Log(title=..., businessType=...)` |
 | 后台 Controller | `@Controller` + `extends BaseController` + `${adminPath}` | 随意自造 URL 前缀 |
-| 接口参数 | `@Validated @ModelAttribute("xxx") Xxx entity` | 后台页面用 `@RequestBody` 传实体 |
+| 接口参数 | `@Validated @ModelAttribute("xxx") Xxx entity`（框架层已实现：参数带 `@Validated` 时无需再加 `@RequestBody`，同一方法同时支持表单参数与 JSON 请求体两种提交） | 后台页面用 `@RequestBody` 传实体 |
 | 接口返回 | 页面返回视图名（Vue 与 Beetl 共用一个 URL 时同样只返回视图名，框架层解析不到视图会自动把 Model 序列化为 JSON 返回）；纯数据接口用 `@ResponseBody` + `renderResult(Global.TRUE, text("..."))` | 自造 `ResponseData` 包装类；用 `ServletUtils.isAjaxRequest` 手写 JSON 分支 |
 | 异常 | `throw new ServiceException(text("中文提示"))` | `throw new RuntimeException` 顶业务异常、空 catch 吞异常 |
 | 日志对象 | 字段名 `logger`，`protected static final Logger logger = LoggerFactory.getLogger(Xxx.class)` | 字段名 `log`（新代码）、`System.out.println` |
@@ -93,6 +93,7 @@ enabled: true
 - 分页：`entity.setPage(new Page<>(request, response)); return service.findPage(entity);`
 - 兜底加载：`@ModelAttribute("xxx") public Xxx get(String id, boolean isNewRecord)`。
 - 校验：`@Validated @ModelAttribute("xxx") Xxx entity`，配合 `BindingResult` 返回 `renderResult(Global.FALSE, ...)`。
+- 参数绑定：参数带 `@Validated` 时，框架层已同时支持表单参数（`application/x-www-form-urlencoded`）与 JSON 请求体两种提交，**不要再加 `@RequestBody`**，也不要为 JSON 单独加 `consumes` 的重载方法；Vue 用 JSON 提交、Beetl 用表单提交时共用同一个方法即可。
 - 导出/导入/树数据等固定方法名：`exportData`、`importData`、`treeData`、`listData`。
 - 前后端共用一个入口时，不要自己判断 Ajax 返回 JSON：照常 `model.addAttribute(...)` 后 `return "模块/页面"`，框架层已实现「能解析到视图则渲染视图，解析不到视图则把 Model 数据序列化为 JSON 返回」，Vue 页面与 Beetl 页面共用同一个 URL（返回值里的 Model 属性名即 JSON 字段名，前后端要一致）。
 
@@ -153,6 +154,7 @@ enabled: true
 13. 在 Controller 里用 `ServletUtils.isAjaxRequest` 判断后手写 JSON 返回（还有把 JSON 字符串当视图名返回的风险）→ 框架已支持视图解析不到时返回 Model 的 JSON，页面方法只需 `return "模块/页面"`。
 14. 对配置值/入参做重复清洗（`trim()`、`trimToEmpty()`、`removeEnd` 去尾斜杠、`isNotBlank` 双分支各赋一遍值）→ 缺省值只给一次（`Global.getProperty(键, 默认值)` 或 `StringUtils.defaultIfBlank`），格式约定写在配置注释里。
 15. JSON 处理引入 fastjson / fastjson2 / Gson / `new ObjectMapper()`，或手写字符串拼 JSON → 一律改用 `com.jeesite.common.mapper.JsonMapper`（`toJson`、`fromJson`、`fromJsonForMapList`、`validate`）。
+16. 给带 `@Validated` 的接口参数再加 `@RequestBody`，或为 JSON 提交另写一个 `consumes = application/json` 的重载方法 → 框架层已支持「`@Validated` 时表单参数与 JSON 请求体同时绑定」，一个方法即可，多加反而导致表单提交（Beetl 页面）失效。
 
 # 5、验证清单（提交前自检）
 
