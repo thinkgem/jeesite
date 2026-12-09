@@ -8,6 +8,7 @@ import com.jeesite.common.collect.SetUtils;
 import com.jeesite.common.config.Global;
 import com.jeesite.common.entity.Page;
 import com.jeesite.common.lang.StringUtils;
+import com.jeesite.common.service.ServiceException;
 import com.jeesite.common.utils.SpringUtils;
 import com.jeesite.common.web.BaseController;
 import com.jeesite.modules.gen.entity.config.GenConfig;
@@ -162,7 +163,7 @@ public class ModuleController extends BaseController {
 		moduleService.save(module);
 		// 如果设置生成标记，则编译或生成代码   1编译输出到控制台  2生成文件
 		if (StringUtils.inString(module.getGenFlag(), "1", "2") && StringUtils.isNotBlank(module.getTplCategory())){
-			String result = GenModuleUtils.generateCode(module);
+			String result = moduleService.generateCode(module);
 			String flagMsg = ("1".equals(module.getGenFlag()) ? "编译" : "生成");
 			String msg = "posfull:保存模块并" + flagMsg + "成功: <br/>" + result;
 			return renderResult(Global.TRUE, msg);
@@ -171,6 +172,24 @@ public class ModuleController extends BaseController {
 		}
 	}
 	
+	/**
+	 * 下载模块代码（模板渲染到内存，打包为 zip 输出，不写入磁盘；表单、JSON 提交均可）
+	 * @param module 模块对象（含代码生成模板分类 tplCategory）
+	 * @param response 响应（zip 文件流）
+	 */
+	@RequiresPermissions("sys:module:edit")
+	@PostMapping(value = "downloadCode")
+	public void downloadCode(@Validated Module module, HttpServletResponse response) {
+		if (!module.currentUser().isSuperAdmin()) {
+			throw new ServiceException(text("越权操作，只有超级管理员才能修改此数据！"));
+		}
+		if (StringUtils.isBlank(module.getTplCategory())) {
+			throw new ServiceException(text("请选择代码生成模板！"));
+		}
+		moduleService.save(module);
+		moduleService.downloadCode(module, response);
+	}
+
 	/**
 	 * 验证编码是否有效
 	 */

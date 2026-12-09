@@ -180,6 +180,8 @@ Class.forName(“com.jeesite.modules.sys.web.LoginController”)；在微服务�
 						<% if (hasPermi('sys:module:edit') && isCustomModule){ %>
 							<button type="submit" class="btn btn-sm btn-danger" id="btnSubmitAndGen"
 									onclick="$('#genFlag').val('2');"><i class="fa fa-bug"></i> ${text('保存并生成代码')}</button>&nbsp;
+							<button type="button" class="btn btn-sm btn-default" id="btnDownloadCode"
+									onclick="downloadCode();"><i class="fa fa-download"></i> ${text('下载代码')}</button>&nbsp;
 						<% } %>
 						<button type="button" class="btn btn-sm btn-default" id="btnCancel" onclick="js.closeCurrentTabPage()"><i class="fa fa-reply-all"></i> ${text('关 闭')}</button>
 					</div>
@@ -195,6 +197,23 @@ Class.forName(“com.jeesite.modules.sys.web.LoginController”)；在微服务�
 jQuery.validator.addMethod("abc2",function(value, element) {
 	return this.optional(element) || /^[a-zA-Z]([a-zA-Z0-9_\-])*[a-zA-Z0-9]$/.test(value);
 }, "${text('请输入2个以上字符，字母开头、允许字母数字下划线或减号、字母数字结尾')}");
+// 下载代码：按当前表单内容生成模块代码，由浏览器直接下载 zip（不写入工程目录）
+function downloadCode(){
+	// 前端校验：必须先选择代码生成模板，未选择直接提示，不提交后端
+	if (!$('#tplCategory').val()){
+		js.showMessage("${text('请选择代码生成模板！')}", '', 'warning');
+		return;
+	}
+	var $downloadForm = $('<form method="post" style="display:none;"></form>')
+			.attr('action', '${ctx}/sys/module/downloadCode').appendTo('body');
+	$('#inputForm').find('input,select,textarea').each(function(){
+		if (this.name && this.name != 'genFlag'){
+			$('<input type="hidden"/>').attr('name', this.name).val($(this).val()).appendTo($downloadForm);
+		}
+	});
+	$downloadForm.submit();
+	setTimeout(function(){ $downloadForm.remove(); }, 1000);
+}
 $('#inputForm').validate({
 	submitHandler: function(form){
 		var submitFormFn = function() {
