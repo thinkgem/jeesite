@@ -100,6 +100,18 @@ export async function downloadByUrl({
         { url, params, data, responseType: 'blob' },
         { isReturnNativeResponse: true, joinPrefix: false },
       );
+      // 后端返回 JSON 说明是业务错误提示（如参数校验失败、权限不足），提示后不下载文件
+      const blob = res.data as Blob;
+      if (blob?.type?.includes('application/json')) {
+        let errorMsg = '下载失败，请稍后重试！';
+        try {
+          errorMsg = JSON.parse(await blob.text())?.message || errorMsg;
+        } catch (e) {
+          console.log('parse download error', e);
+        }
+        message.error(errorMsg);
+        return false;
+      }
       let name = res.headers['content-disposition'];
       if (name) {
         // 优先解析 RFC 5987 格式 filename*=UTF-8''xxx
