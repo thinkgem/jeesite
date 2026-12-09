@@ -314,7 +314,7 @@
 			<template>category-ref:module_vue</template>
 		</category>
 		<category value="module_cloud_vue" 	label="微服务模块和前端代码（Cloud + Vue）">
-			<template>category-ref:module</template>
+			<template>category-ref:module_cloud</template>
 			<template>category-ref:module_vue</template>
 		</category>
 	</moduleTplCategory>

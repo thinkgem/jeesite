@@ -45,7 +45,7 @@ spring:
 
     # 服务发现与注册优选IP前缀
     inetutils:
-      preferred-networks: ${PREFERRED_NETWORKS:}
+      preferred-networks: \${PREFERRED_NETWORKS:}
 
   # 加载云配置文件
   config:
