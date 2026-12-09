@@ -17,6 +17,9 @@
       <span> {{ getTitle.value }} </span>
     </template>
     <template #centerFooter>
+      <a-button class="mr-2" v-if="isCustomModule" :loading="confirmLoading" @click="handleDownload">
+        <Icon icon="i-ant-design:download-outlined" /> {{ t('下载代码') }}
+      </a-button>
       <a-button type="error" v-if="isCustomModule" :loading="confirmLoading" @click="handleSubmitAndGen">
         <Icon icon="i-ant-design:bug-outlined" /> {{ t('确认并生成代码') }}
       </a-button>
@@ -54,7 +57,7 @@
   import { Icon } from '@jeesite/core/components/Icon';
   import { BasicForm, FormSchema, useForm } from '@jeesite/core/components/Form';
   import { BasicDrawer, useDrawerInner } from '@jeesite/core/components/Drawer';
-  import { Module, moduleSave, moduleForm } from '@jeesite/core/api/sys/module';
+  import { Module, moduleSave, moduleForm, moduleDownloadCode } from '@jeesite/core/api/sys/module';
   import { Dropdown, DropMenu } from '@jeesite/core/components/Dropdown';
 
   const emit = defineEmits(['success', 'register']);
@@ -232,7 +235,7 @@
     },
   ];
 
-  const [registerForm, { resetFields, setFieldsValue, updateSchema, validate }] = useForm({
+  const [registerForm, { resetFields, setFieldsValue, updateSchema, validate, getFieldsValue }] = useForm({
     labelWidth: 140,
     schemas: inputFormSchemas,
     baseColProps: { md: 24, lg: 12 },
@@ -314,6 +317,37 @@
       // console.log('submit', params, data, record);
       const res = await moduleSave(params, data);
       showMessage(res.message);
+      setTimeout(closeDrawer);
+      emit('success', data);
+    } catch (error: any) {
+      if (error && error.errorFields) {
+        showMessage(error.message || t('common.validateError'));
+      }
+      console.log('error', error);
+    } finally {
+      setDrawerProps({ confirmLoading: false });
+    }
+  }
+
+  /** 下载代码：后端模板渲染到内存并打包为 zip 直接下载，不写入磁盘 */
+  async function handleDownload() {
+    try {
+      const data = await validate();
+      // 前端校验：必须先选择代码生成模板，未选择直接提示，不提交后端
+      if (!data.tplCategory) {
+        showMessage(t('请选择代码生成模板！'), 'warning');
+        return;
+      }
+      setDrawerProps({ confirmLoading: true });
+      const params: any = {
+        isNewRecord: record.value.isNewRecord,
+        moduleCode: record.value.moduleCode,
+      };
+      data.genBaseDir = genBaseDir.value;
+      data.genFrontDir = genFrontDir.value;
+      data.replaceFile = data.replaceFile ? '1' : '0';
+      data.lastUpdateDateTime = record.value.lastUpdateDateTime;
+      await moduleDownloadCode(params, data);
       setTimeout(closeDrawer);
       emit('success', data);
     } catch (error: any) {

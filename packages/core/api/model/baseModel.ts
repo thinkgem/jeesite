@@ -26,6 +26,8 @@ export interface BasicModel<T> extends Result, Recordable {
   updateDate?: string;
 
   status?: string;
+  
+  lastUpdateDateTime?: number;
 }
 
 export interface TreeModel<T> extends BasicModel<T> {

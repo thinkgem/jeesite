@@ -6,8 +6,9 @@
 import { defHttp } from '@jeesite/core/utils/http/axios';
 import { useGlobSetting } from '@jeesite/core/hooks/setting';
 import { BasicModel, Page } from '@jeesite/core/api/model/baseModel';
+import { downloadByUrl } from '@jeesite/core/utils/file/download';
 
-const { adminPath } = useGlobSetting();
+const { adminPath, ctxAdminPath } = useGlobSetting();
 
 export interface Module extends BasicModel<Module> {
   moduleCode?: string; // 模块编码
@@ -36,6 +37,9 @@ export const moduleForm = (params?: Module | any) =>
 
 export const moduleSave = (params?: any, data?: Module | any) =>
   defHttp.postJson<Module>({ url: adminPath + '/sys/module/save', params, data });
+
+export const moduleDownloadCode = (params?: Module | any, data?: Module | any, fileName?: string) =>
+  downloadByUrl({ url: ctxAdminPath + '/sys/module/downloadCode', params, data, fileName, json: true });
 
 export const moduleDisable = (params?: Module | any) =>
   defHttp.get<Module>({ url: adminPath + '/sys/module/disable', params });
