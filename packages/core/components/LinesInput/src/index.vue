@@ -4,7 +4,7 @@
  * @author ThinkGem
 -->
 <template>
-  <div class="w-full">
+  <div class="jeesite-lines-input w-full">
     <SpaceCompact v-for="(item, index) in items" :key="item.key" block class="mb-2">
       <Input
         v-model:value="item.value"
@@ -16,17 +16,17 @@
       />
       <Button :title="upText || t('上移')" :disabled="disabled" @click="handleMoveUp(index)">
         <template #icon>
-          <Icon icon="i-ant-design:up-circle-outlined" />
+          <Icon icon="i-ant-design:up-circle-outlined" class="jeesite-lines-input__icon" />
         </template>
       </Button>
       <Button :title="addText || t('新增')" :disabled="disabled || items.length >= max" @click="handleInsert(index)">
         <template #icon>
-          <Icon icon="i-ant-design:plus-circle-outlined" />
+          <Icon icon="i-ant-design:plus-circle-outlined" class="jeesite-lines-input__icon" />
         </template>
       </Button>
       <Button :title="removeText || t('删除')" :disabled="disabled" @click="handleRemove(index)">
         <template #icon>
-          <Icon icon="i-ant-design:minus-circle-outlined" />
+          <Icon icon="i-ant-design:minus-circle-outlined" class="jeesite-lines-input__icon" />
         </template>
       </Button>
     </SpaceCompact>
@@ -137,3 +137,10 @@
     getValue: () => toValue(items.value),
   });
 </script>
+<style lang="less">
+  .jeesite-lines-input {
+    button:not(:disabled) .jeesite-lines-input__icon {
+      color: var(--ant-color-text-secondary);
+    }
+  }
+</style>
