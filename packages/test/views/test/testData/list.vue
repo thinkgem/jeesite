@@ -11,6 +11,12 @@
         <span> {{ getTitle.value }} </span>
       </template>
       <template #toolbar>
+        <a-button @click="handleExpandAll" :title="t('展开全部')">
+          <Icon icon="i-bi:chevron-double-down" /> {{ t('展开') }}
+        </a-button>
+        <a-button @click="handleCollapseAll" :title="t('折叠全部')">
+          <Icon icon="i-bi:chevron-double-up" /> {{ t('折叠') }}
+        </a-button>
         <a-button type="primary" @click="handleForm({})" v-auth="'test:testData:edit'">
           <Icon icon="i-fluent:add-12-filled" /> {{ t('新增') }}
         </a-button>
@@ -419,7 +425,7 @@
   const [registerDrawerTabs, { openDrawer: openDrawerTabs }] = useDrawer();
   const [registerModal, { openModal }] = useModal();
 
-  const [registerTable, { reload /*, getForm*/ }] = useTable<TestData>({
+  const [registerTable, { reload, setProps, getDataSource /*, getForm*/ }] = useTable<TestData>({
     api: testDataListData,
     beforeFetch: (params) => {
       // 查询前增加默认条件（例子）
@@ -435,6 +441,10 @@
     canResize: true,
     // 设置为true可以通过点击行来展开 expandedRowRender 插槽（例子）
     expandRowByClick: false,
+    // 维护普通表格展开行
+    onExpandedRowsChange: (keys) => {
+      setProps({ expandedRowKeys: keys.map((key) => String(key)) });
+    },
     // 给单行文本列标题上添加一个过滤按钮，提交到后台过滤（例子）
     filterFn: (data: Partial<Recordable<string[]>>) => {
       const testInput = 'a.test_input';
@@ -450,6 +460,16 @@
       return record.status === '2' ? 'table-tr-red' : '';
     },
   });
+
+  // 展开当前页全部子表
+  function handleExpandAll() {
+    setProps({ expandedRowKeys: getDataSource().map((item) => item.id) });
+  }
+
+  // 折叠当前页全部子表
+  function handleCollapseAll() {
+    setProps({ expandedRowKeys: [] });
+  }
 
   function handleForm(record: Recordable) {
     openDrawer(true, record);
