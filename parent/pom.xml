@@ -23,6 +23,8 @@
 		<!-- Spring Cloud -->
 		<spring-cloud.version>2025.1.5</spring-cloud.version>
 		<spring-cloud-alibaba.version>2025.1.0.0</spring-cloud-alibaba.version>
+
+		<okhttp.version>4.12.0</okhttp.version>
 		<nacos.version>3.2.2.1</nacos.version>
 		<seata.version>2.7.0</seata.version>
 
