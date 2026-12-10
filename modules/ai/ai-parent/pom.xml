@@ -21,6 +21,10 @@
 
 		<spring-ai.version>2.0.3</spring-ai.version>
 
+		<flexmark.version>0.64.8</flexmark.version>
+		<tika.version>3.3.0</tika.version>
+		<commons-compress.version>1.27.1</commons-compress.version>
+
 	</properties>
 
 	<dependencyManagement>

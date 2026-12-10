@@ -20,10 +20,6 @@
 	<url>https://jeesite.com</url>
 	<inceptionYear>2013-Now</inceptionYear>
 
-	<properties>
-
-	</properties>
-
 	<dependencies>
 
 		<!-- 核心模块 --><!--suppress VulnerableLibrariesLocal -->
@@ -96,24 +92,24 @@
 		<dependency>
 			<groupId>com.vladsch.flexmark</groupId>
 			<artifactId>flexmark-html2md-converter</artifactId>
-			<version>0.64.8</version>
+			<version>${flexmark.version}</version>
 		</dependency>
 
 		<!-- Office、zip 等文件内容解析 -->
 		<dependency>
 			<groupId>org.apache.tika</groupId>
 			<artifactId>tika-core</artifactId>
-			<version>3.3.0</version>
+			<version>${tika.version}</version>
 		</dependency>
 		<dependency>
 			<groupId>org.apache.tika</groupId>
 			<artifactId>tika-parsers-standard-package</artifactId>
-			<version>3.3.0</version>
+			<version>${tika.version}</version>
 		</dependency>
 		<dependency>
 		  <groupId>org.apache.commons</groupId>
 		  <artifactId>commons-compress</artifactId>
-		  <version>1.27.1</version>
+		  <version>${commons-compress.version}</version>
 		</dependency>
 
 		<!-- Ai Tools -->

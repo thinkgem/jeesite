@@ -17,10 +17,6 @@
 	<url>https://jeesite.com</url>
 	<inceptionYear>2013-Now</inceptionYear>
 
-	<properties>
-
-	</properties>
-
 	<dependencies>
 
 		<!-- 核心模块 --><!--suppress VulnerableLibrariesLocal -->

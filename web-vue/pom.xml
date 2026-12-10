@@ -126,7 +126,7 @@
 		<dependency>
 			<groupId>com.jeesite</groupId>
 			<artifactId>jeesite-vue-dist</artifactId>
-			<version>5.20.0-SNAPSHOT</version>
+			<version>${jeesite-vue-dist.version}</version>
 		</dependency>
 
 		<!-- 热部署工具
