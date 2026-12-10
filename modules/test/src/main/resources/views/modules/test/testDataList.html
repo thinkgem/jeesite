@@ -7,6 +7,8 @@
 			</div>
 			<div class="box-tools pull-right">
 				<a href="#" class="btn btn-default" id="btnSearch" title="${text('查询')}"><i class="fa fa-filter"></i> ${text('查询')}</a>
+				<a href="#" class="btn btn-default" id="btnExpandSubGrid" title="${text('展开全部子表')}"><i class="fa fa-angle-double-down"></i> ${text('展开')}</a>
+				<a href="#" class="btn btn-default" id="btnCollapseSubGrid" title="${text('折叠全部子表')}"><i class="fa fa-angle-double-up"></i> ${text('折叠')}</a>
 				<a href="#" class="btn btn-default" id="btnTrunsTest" title="${text('事务测试')}"><i class="fa fa-refresh"></i> ${text('事务测试')}</a>
 				<% if(hasPermi('test:testData:edit')){ %>
 					<a href="${ctx}/test/testData/form?flag=2" class="btn btn-primary btnTool" title="${text('新增数据')}"><i class="fa fa-plus"></i> ${text('新增')}</a>
@@ -235,6 +237,16 @@ $('#dataGrid').dataGrid({
 // 列表设置显示隐藏或排序后的事件（可用于设置持久化）
 .on('jqGridRemapColumns',function(){
 	log($('#dataGrid').dataGrid('getParam', 'columnModel'));
+});
+// 展开全部子表
+$('#btnExpandSubGrid').click(function(){
+	$('#dataGrid td.sgcollapsed').trigger('click');
+	return false;
+});
+// 折叠全部子表
+$('#btnCollapseSubGrid').click(function(){
+	$('#dataGrid td.sgexpanded').trigger('click');
+	return false;
 });
 $("#btnTrunsTest").click(function(){ 
 	js.ajaxSubmit("${ctx}/test/testData/transTest", function(data){
