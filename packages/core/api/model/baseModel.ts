@@ -1,4 +1,5 @@
 import type { Result } from '@jeesite/types/axios';
+import type { FieldScopeConfig } from '@jeesite/core/hooks/web/useFieldScope';
 
 /**
  * Copyright (c) 2013-Now https://jeesite.com All rights reserved.
@@ -15,9 +16,7 @@ export interface Page<T> {
 
 export interface BasicModel<T> extends Result, Recordable {
   id: string;
-  page: Page<T>;
   isNewRecord: boolean;
-  dataMap: Map<string, any>;
 
   createBy?: string;
   createDate?: string;
@@ -26,8 +25,18 @@ export interface BasicModel<T> extends Result, Recordable {
   updateDate?: string;
 
   status?: string;
-  
+
+  // 实体扩展数据
+  dataMap: Map<string, any>;
+
+  // 最后更新时间
   lastUpdateDateTime?: number;
+
+  // 字段权限配置
+  fieldScope?: FieldScopeConfig;
+
+  // 分页数据对象
+  page: Page<T>;
 }
 
 export interface TreeModel<T> extends BasicModel<T> {
