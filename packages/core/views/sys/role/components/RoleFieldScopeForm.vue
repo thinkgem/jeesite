@@ -41,6 +41,7 @@
   const { showMessage } = useMessage();
   const { meta } = unref(router.currentRoute);
   const record = ref<Recordable>({} as Recordable);
+  const openRecord = ref<Recordable>({} as Recordable);
   const entityList = ref<Recordable[]>([] as Recordable[]);
   const entityAttrList = ref<Recordable[]>([] as Recordable[]);
 
@@ -222,6 +223,7 @@
   const [registerDrawer, { setDrawerProps, closeDrawer }] = useDrawerInner(async (data) => {
     setDrawerProps({ loading: true });
     await resetFields();
+    openRecord.value = data || {};
     const res = await roleFormAuthFieldScope(data);
     record.value = (res.roleFieldScope || {}) as Recordable;
     // const role = (res.role || {}) as Recordable;
@@ -241,12 +243,15 @@
     try {
       const data = await validate();
       setDrawerProps({ confirmLoading: true });
+      const id = openRecord.value.id || '';
+      data.id = id || undefined;
+      data.isNewRecord = !id;
+      data.roleCode = record.value.roleCode || openRecord.value.roleCode;
+      data.menuCode = record.value.menuCode || openRecord.value.menuCode;
       const params: any = {
-        isNewRecord: record.value.isNewRecord,
-        id: data.id || record.value.id,
+        isNewRecord: !id,
+        id: id || undefined,
       };
-      data.roleCode = record.value.roleCode;
-      data.menuCode = record.value.menuCode;
       // console.log('submit', params, data, record);
       const res = await roleSaveAuthFieldScope(params, data);
       showMessage(res.message);
