@@ -446,7 +446,7 @@ public class ReflectUtils {
 			try {
 				return Class.forName(className);
 			} catch (ClassNotFoundException e) {
-				throw new RuntimeException(e);
+				throw new RuntimeException("msg:" + e.getMessage() + " 未定义。", e);
 			}
 		});
 	}

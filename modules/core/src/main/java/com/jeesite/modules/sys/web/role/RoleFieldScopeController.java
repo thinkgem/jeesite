@@ -160,6 +160,34 @@ public class RoleFieldScopeController extends BaseController {
 	}
 
 	/**
+	 * 角色字段权限编辑页面
+	 */
+	@RequiresPermissions("sys:role:view")
+	@RequestMapping(value = "formAuthFieldScopeForm")
+	public String formAuthFieldScopeForm(RoleFieldScope roleFieldScope, Model model) {
+		// 有主键时为编辑，读取原数据；否则为新增
+		RoleFieldScope entity = null;
+		if (StringUtils.isNotBlank(roleFieldScope.getId())){
+			entity = fieldScopeService.getFieldScopeList(new RoleFieldScope(roleFieldScope.getId()));
+		}
+		if (entity == null){
+			entity = new RoleFieldScope();
+			entity.setRoleCode(roleFieldScope.getRoleCode());
+		}
+		if (StringUtils.isBlank(entity.getMenuCode())){
+			entity.setMenuCode(RoleFieldScope.DEFAULT_MENU_CODE);
+		}
+		Role role = roleService.get(entity.getRoleCode());
+		if (role == null){
+			role = new Role();
+		}
+		entity.setIsNewRecord(StringUtils.isBlank(entity.getId()));
+		model.addAttribute("role", role);
+		model.addAttribute("roleFieldScope", entity);
+		return "modules/sys/roleFormAuthFieldScopeForm";
+	}
+
+	/**
 	 * 保存角色授权字段权限
 	 */
 	@RequiresPermissions("sys:role:edit")
@@ -176,7 +204,7 @@ public class RoleFieldScopeController extends BaseController {
 		}
 		roleFieldScope.setRole(old);
 		fieldScopeService.saveAuthFieldScope(roleFieldScope);
-		return renderResult(Global.TRUE, text("角色授权数据权限成功"));
+		return renderResult(Global.TRUE, text("角色授权字段权限成功"));
 	}
 
 	/**
@@ -197,7 +225,7 @@ public class RoleFieldScopeController extends BaseController {
 		}
 		roleFieldScope.setRole(old);
 		fieldScopeService.deleteAuthFieldScope(roleFieldScope);
-		return renderResult(Global.TRUE, text("角色授权数据权限成功"));
+		return renderResult(Global.TRUE, text("删除字段权限成功"));
 	}
 
 }

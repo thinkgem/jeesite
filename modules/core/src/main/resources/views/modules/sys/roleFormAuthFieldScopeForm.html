@@ -1,0 +1,283 @@
+<%/* Copyright (c) 2013-Now https://jeesite.com All rights reserved.
+   * No deletion without permission, or be held responsible to law. */ %>
+<% layout('/layouts/default.html', {title: '角色字段权限', libs: ['validate']}){ %>
+<div class="main-content">
+	<style type="text/css">
+		.field-scope-group{ display: flex; }
+		.field-scope-input{ flex: 1 1 0%; min-width: 0; }
+		.field-scope-group > .input-group-btn{ display: flex; flex: 0 0 auto; width: auto; }
+		.field-scope-group .select2-selection--multiple{ border-top-right-radius: 0; border-bottom-right-radius: 0; }
+	</style>
+	<div class="box box-main">
+		<div class="box-header">
+			<div class="box-title">
+				<i class="fa fa-columns"></i> ${text(roleFieldScope.isNewRecord ? '添加字段权限' : '编辑字段权限')}
+				<span class="text-muted">（${role.roleName!} / ${role.viewCode!}）</span>
+			</div>
+			<div class="box-tools pull-right hide">
+				<button type="button" class="btn btn-box-tool" data-widget="collapse"><i class="fa fa-minus"></i></button>
+			</div>
+		</div>
+		<#form:form id="inputForm" model="${roleFieldScope}" action="${ctx}/sys/role/saveAuthFieldScope" method="post" class="form-horizontal">
+			<#form:hidden path="isNewRecord"/>
+			<#form:hidden path="id"/>
+			<#form:hidden path="roleCode"/>
+			<#form:hidden path="menuCode"/>
+			<#form:hidden path="fieldConfig"/>
+			<div class="box-body">
+				<div class="form-unit">${text('基本信息')}</div>
+				<div class="row">
+					<div class="col-xs-6">
+						<div class="form-group">
+							<label class="control-label col-sm-4"><span class="required">*</span> ${text('实体名称')}：</label>
+							<div class="col-sm-8">
+								<#form:select path="entityName" blankOption="true" blankOptionLabel="${text('请选择')}"
+									class="form-control required" data-placeholder="${text('请选择')}"/>
+							</div>
+						</div>
+					</div>
+					<div class="col-xs-6">
+						<div class="form-group">
+							<label class="control-label col-sm-4"><span class="required">*</span> ${text('实体标签')}：</label>
+							<div class="col-sm-8">
+								<#form:input path="entityLabel" maxlength="100" placeholder="${text('请输入')}" class="form-control required"/>
+							</div>
+						</div>
+					</div>
+				</div>
+				<div class="row">
+					<div class="col-xs-12">
+						<div class="form-group">
+							<label class="control-label col-sm-2"><span class="required">*</span> ${text('实体类名')}：</label>
+							<div class="col-sm-10">
+								<#form:hidden path="entityClass"/>
+								<input type="text" id="entityClassText" value="${roleFieldScope.entityClass!}" class="form-control" readonly="true" disabled="true"/>
+							</div>
+						</div>
+					</div>
+				</div>
+				<div class="form-unit">${text('查看权限')}</div>
+				<div class="row">
+					<div class="col-xs-12">
+						<div class="form-group">
+							<label class="control-label col-sm-2" title="${text('禁止与允许设置相同属性时，禁止优先')}">${text('禁止查看')}：<i class="fa icon-question "></i></label>
+							<div class="col-sm-10">
+								<div class="input-group field-scope-group">
+									<span class="field-scope-input">
+										<#form:select name="viewExclude" multiple="true" class="form-control" data-placeholder="${text('请选择')}"/>
+									</span>
+									<span class="input-group-btn">
+										<button type="button" class="btn btn-default btn-select-all" data-name="viewExclude">${text('全选')}</button>
+										<button type="button" class="btn btn-default btn-select-clear" data-name="viewExclude">${text('清空')}</button>
+									</span>
+								</div>
+							</div>
+						</div>
+					</div>
+				</div>
+				<div class="row">
+					<div class="col-xs-12">
+						<div class="form-group">
+							<label class="control-label col-sm-2" title="${text('只显示允许查看的属性，通用字段自动包含')}">${text('允许查看')}：<i class="fa icon-question "></i></label>
+							<div class="col-sm-10">
+								<div class="input-group field-scope-group">
+									<span class="field-scope-input">
+										<#form:select name="viewInclude" multiple="true" class="form-control" data-placeholder="${text('请选择')}"/>
+									</span>
+									<span class="input-group-btn">
+										<button type="button" class="btn btn-default btn-select-all" data-name="viewInclude">${text('全选')}</button>
+										<button type="button" class="btn btn-default btn-select-clear" data-name="viewInclude">${text('清空')}</button>
+									</span>
+								</div>
+							</div>
+						</div>
+					</div>
+				</div>
+				<div class="form-unit">${text('编辑权限')}</div>
+				<div class="row">
+					<div class="col-xs-12">
+						<div class="form-group">
+							<label class="control-label col-sm-2" title="${text('禁止与允许设置相同属性时，禁止优先')}">${text('禁止编辑')}：<i class="fa icon-question "></i></label>
+							<div class="col-sm-10">
+								<div class="input-group field-scope-group">
+									<span class="field-scope-input">
+										<#form:select name="editExclude" multiple="true" class="form-control" data-placeholder="${text('请选择')}"/>
+									</span>
+									<span class="input-group-btn">
+										<button type="button" class="btn btn-default btn-select-all" data-name="editExclude">${text('全选')}</button>
+										<button type="button" class="btn btn-default btn-select-clear" data-name="editExclude">${text('清空')}</button>
+									</span>
+								</div>
+							</div>
+						</div>
+					</div>
+				</div>
+				<div class="row">
+					<div class="col-xs-12">
+						<div class="form-group">
+							<label class="control-label col-sm-2" title="${text('只允许编辑指定的属性，通用字段自动包含')}">${text('允许编辑')}：<i class="fa icon-question "></i></label>
+							<div class="col-sm-10">
+								<div class="input-group field-scope-group">
+									<span class="field-scope-input">
+										<#form:select name="editInclude" multiple="true" class="form-control" data-placeholder="${text('请选择')}"/>
+									</span>
+									<span class="input-group-btn">
+										<button type="button" class="btn btn-default btn-select-all" data-name="editInclude">${text('全选')}</button>
+										<button type="button" class="btn btn-default btn-select-clear" data-name="editInclude">${text('清空')}</button>
+									</span>
+								</div>
+							</div>
+						</div>
+					</div>
+				</div>
+				<div class="form-unit">${text('其它信息')}</div>
+				<div class="row">
+					<div class="col-xs-12">
+						<div class="form-group">
+							<label class="control-label col-sm-2"><span class="required hide">*</span> ${text('备注信息')}：</label>
+							<div class="col-sm-10">
+								<#form:textarea path="remarks" rows="3" maxlength="500" placeholder="${text('请输入')}" class="form-control"/>
+							</div>
+						</div>
+					</div>
+				</div>
+			</div>
+			<div class="box-footer">
+				<div class="row">
+					<div class="col-sm-offset-2 col-sm-10">
+						<% if (hasPermi('sys:role:edit')){ %>
+							<button type="submit" class="btn btn-sm btn-primary" id="btnSubmit"><i class="fa fa-check"></i> ${text('保 存')}</button>&nbsp;
+						<% } %>
+						<button type="button" class="btn btn-sm btn-default" id="btnCancel" onclick="js.closeCurrentTabPage()"><i class="fa fa-reply-all"></i> ${text('关 闭')}</button>
+					</div>
+				</div>
+			</div>
+		</#form:form>
+	</div>
+</div>
+<% } %>
+<script>
+//# // 字段权限配置项
+var ATTR_KEYS = ['viewExclude', 'viewInclude', 'editExclude', 'editInclude'];
+var entityList = [];
+//# // 读取已有配置（后端实体的 fieldConfig 已序列化为 JSON）
+var savedConfig = JSON.parse($('#fieldConfig').val() || '{}');
+
+//# // 加载实体列表，并初始化表单数据
+$.getJSON('${ctx}/sys/role/entityListData', function(list){
+	entityList = list || [];
+	initEntityName();
+});
+
+//# // 填充实体名称下拉框，并加载当前实体的属性
+function initEntityName(){
+	var $select = $('#entityName').empty();
+	$select.append($('<option>').val('').text('${text("请选择")}'));
+	$.each(entityList, function(i, item){
+		$select.append($('<option>').val(item.value).text(item.label));
+	});
+	$select.val('${roleFieldScope.entityName!}');
+	//# // 使用 select2 渲染下拉框（重复初始化会自动销毁旧实例）
+	js.select2($select);
+	loadEntityAttrs('${roleFieldScope.entityClass!}', true);
+}
+
+//# // 实体名称切换时，自动填充实体标签、实体类名，并重新加载实体属性
+$('#entityName').on('change', function(){
+	var entity = findEntity($(this).val());
+	$('#entityLabel').val(entity ? (entity.entityLabel || entity.value) : '');
+	setEntityClass(entity ? (entity.entityClass || '') : '');
+	//# // 实体已变更，原属性选择不再适用，需重新选择
+	loadEntityAttrs(entity ? entity.entityClass : '', false);
+});
+
+//# // 赋值实体类名（隐藏域用于提交，输入框仅作展示）
+function setEntityClass(entityClass){
+	$('#entityClass').val(entityClass);
+	$('#entityClassText').val(entityClass);
+}
+
+//# // 查找实体
+function findEntity(entityName){
+	var entity = null;
+	$.each(entityList, function(i, item){
+		if (item.value === entityName){
+			entity = item;
+			return false;
+		}
+	});
+	return entity;
+}
+
+//# // 加载实体属性列表并填充多选框
+function loadEntityAttrs(entityClass, useSaved){
+	if (!entityClass){
+		fillAttrOptions([], false);
+		return;
+	}
+	$.getJSON('${ctx}/sys/role/entityAttrListData', {className: entityClass}, function(list){
+		if (!$.isArray(list)){
+			if (list && list.message){
+				js.showMessage(list.message);
+			}
+			list = [];
+		}
+		fillAttrOptions(list, useSaved);
+	});
+}
+
+//# // 填充属性多选框
+function fillAttrOptions(items, useSaved){
+	$.each(ATTR_KEYS, function(i, key){
+		var $select = $('#' + key).empty();
+		$.each(items, function(j, item){
+			$select.append($('<option>').val(item.value).text(item.label));
+		});
+		$select.val(useSaved ? getSavedConfig(key) : []);
+		//# // 使用 select2 渲染多选下拉框（重复初始化会自动销毁旧实例）
+		js.select2($select);
+	});
+}
+
+//# // 读取已保存的配置（兼容数组、逗号分隔字符串两种格式）
+function getSavedConfig(key){
+	var val = savedConfig ? savedConfig[key] : null;
+	if ($.isArray(val)){
+		return val;
+	}
+	return (typeof val === 'string' && val !== '') ? val.split(',') : [];
+}
+
+//# // 属性多选框：全选
+$('.btn-select-all').on('click', function(){
+	var $select = $('#' + $(this).data('name'));
+	$select.find('option').prop('selected', true);
+	$select.trigger('change');
+});
+
+//# // 属性多选框：清空
+$('.btn-select-clear').on('click', function(){
+	var $select = $('#' + $(this).data('name'));
+	$select.val([]).trigger('change');
+});
+
+$('#inputForm').validate({
+	submitHandler: function(form){
+		//# // 组装字段权限配置
+		var config = {};
+		$.each(ATTR_KEYS, function(i, key){
+			config[key] = $('#' + key).val() || [];
+		});
+		$('#fieldConfig').val(JSON.stringify(config));
+		//# // 提交表单数据
+		js.ajaxSubmitForm($(form), function(data){
+			js.showMessage(data.message);
+			if(data.result == Global.TRUE){
+				js.closeCurrentTabPage(function(contentWindow){
+					contentWindow.page();
+				});
+			}
+		}, "json");
+	}
+});
+</script>
