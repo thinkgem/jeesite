@@ -3,9 +3,11 @@
     <template #closeIcon v-if="!$slots.closeIcon">
       <ModalClose
         :canFullscreen="getProps.canFullscreen"
+        :canMinimize="getProps.canMinimize"
         :fullScreen="fullScreenRef"
         @cancel="handleCancel"
         @fullscreen="handleFullScreen"
+        @minimize="handleCancel"
       />
     </template>
 
@@ -425,17 +427,56 @@
   //   }
   // }
 
-  // 右下角拖拽缩放手柄（basicProps.resizable 为 true 时由 useModalResize 动态插入）
+  // 拖拽缩放手柄（basicProps.resizable 为 true 时由 useModalResize 动态插入）
   .jeesite-modal-resizer {
     position: absolute;
-    right: -2px;
-    bottom: -2px;
     z-index: 9;
-    width: 16px;
-    height: 16px;
     pointer-events: auto;
-    cursor: nwse-resize;
     touch-action: none;
+
+    // 上下边缘：避开右上角关闭按钮与底部按钮区域
+    &--top,
+    &--bottom {
+      left: 24px;
+      right: 24px;
+      height: 8px;
+      cursor: ns-resize;
+    }
+
+    &--top {
+      top: -4px;
+      right: 56px;
+    }
+
+    &--bottom {
+      bottom: -4px;
+    }
+
+    // 左右边缘：避开标题栏与底部按钮区域
+    &--left,
+    &--right {
+      top: 52px;
+      bottom: 24px;
+      width: 8px;
+      cursor: ew-resize;
+    }
+
+    &--left {
+      left: -4px;
+    }
+
+    &--right {
+      right: -4px;
+    }
+
+    // 右下角：沿用原有缩放手柄
+    &--bottom-right {
+      right: -2px;
+      bottom: -2px;
+      width: 16px;
+      height: 16px;
+      cursor: nwse-resize;
+    }
   }
 
   // 拖拽缩放后的尺寸：antd 的 Panel 每次渲染都会用 props 的 width/height 重写内联样式，

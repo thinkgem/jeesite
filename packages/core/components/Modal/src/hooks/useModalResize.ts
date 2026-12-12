@@ -31,15 +31,22 @@ function clamp(value: number, min: number, max: number) {
   return Math.min(Math.max(value, min), Math.max(min, max));
 }
 
+// 缩放方向：四条边缘 + 原有右下角
+type ResizeDirection = 'top' | 'right' | 'bottom' | 'left' | 'bottom-right';
+const RESIZE_DIRECTIONS: ResizeDirection[] = ['top', 'right', 'bottom', 'left', 'bottom-right'];
+const RESIZER_CLASS = 'jeesite-modal-resizer';
+
 /**
- * 弹窗右下角拖拽改变大小
+ * 弹窗边缘及右下角拖拽改变大小
  * 与 useModalDragMove 一样直接操作 antd 弹窗 DOM：
  * 宽度写在 .ant-modal 上，高度写在 .ant-modal-body 上，并解除 ModalWrapper 的 maxHeight 限制，
  * 使内容（ScrollContainer）随弹窗一起伸缩
  */
 export function useModalResize(context: UseModalResizeContext) {
   let modalEl: HTMLElement | null = null;
-  let handleEl: HTMLElement | null = null;
+  let handleEls: HTMLElement[] = [];
+  // 拖拽中卸载/解绑时清理 window 上的监听，避免缩放状态残留
+  let cleanupDrag: (() => void) | null = null;
 
   function getModalEl(): HTMLElement | null {
     const wrap = document.querySelector(`.ant-modal-wrap.${context.marker}`) as HTMLElement | null;
@@ -50,11 +57,13 @@ export function useModalResize(context: UseModalResizeContext) {
   }
 
   function unbind() {
-    if (handleEl) {
-      handleEl.removeEventListener('pointerdown', handlePointerDown);
-      handleEl.remove();
-      handleEl = null;
-    }
+    cleanupDrag?.();
+    cleanupDrag = null;
+    handleEls.forEach((handle) => {
+      handle.removeEventListener('pointerdown', handlePointerDown);
+      handle.remove();
+    });
+    handleEls = [];
     modalEl = null;
   }
 
@@ -82,27 +91,33 @@ export function useModalResize(context: UseModalResizeContext) {
     }
     clearRetry();
     // 已绑定且 DOM 未重建时无需重复处理
-    if (modalEl === modal && handleEl?.parentElement === modal) {
+    if (modalEl === modal && handleEls.length && handleEls.every((handle) => handle.parentElement === modal)) {
       return;
     }
     unbind();
     modalEl = modal;
-    handleEl = document.createElement('div');
-    handleEl.className = 'jeesite-modal-resizer';
-    modal.appendChild(handleEl);
-    handleEl.addEventListener('pointerdown', handlePointerDown);
+    handleEls = RESIZE_DIRECTIONS.map((direction) => {
+      const handle = document.createElement('div');
+      handle.className = `${RESIZER_CLASS} ${RESIZER_CLASS}--${direction}`;
+      handle.dataset.resizeDirection = direction;
+      modal.appendChild(handle);
+      handle.addEventListener('pointerdown', handlePointerDown);
+      return handle;
+    });
   }
 
   function handlePointerDown(event: PointerEvent) {
+    const handle = event.currentTarget as HTMLElement | null;
+    const direction = handle?.dataset.resizeDirection as ResizeDirection | undefined;
     const modal = modalEl;
-    if (!modal || (event.button !== 0 && event.pointerType === 'mouse')) {
+    if (!modal || !direction || cleanupDrag || (event.button !== 0 && event.pointerType === 'mouse')) {
       return;
     }
     event.preventDefault();
     event.stopPropagation();
     // 指针捕获：鼠标拖出浏览器窗口后再松开也能收到 pointerup，避免拖拽状态残留
     try {
-      (event.currentTarget as HTMLElement)?.setPointerCapture?.(event.pointerId);
+      handle?.setPointerCapture?.(event.pointerId);
     } catch {
       // 忽略不支持或已被释放的捕获
     }
@@ -114,6 +129,23 @@ export function useModalResize(context: UseModalResizeContext) {
     const body = modal.querySelector('.ant-modal-body') as HTMLElement | null;
     // 头部、底部等固定高度，缩放时保持不变
     const fixedHeight = rect.height - (body?.offsetHeight || 0);
+    const centeredY = unref(context.centered);
+    // 记录按下时的内联定位；未设置过 left/top 时不能写 0px，否则会覆盖 antd 的居中/顶部定位
+    const initialLeft = modal.style.left;
+    const initialTop = modal.style.top;
+    const startLeft = Number.parseFloat(initialLeft) || 0;
+    const startTop = Number.parseFloat(initialTop) || 0;
+    // baseLeft/baseTop 是本次缩放应写入的定位，keepInView 产生的修正值在下一帧继续带上
+    let baseLeft = startLeft;
+    let baseTop = startTop;
+
+    function applyOffset(prop: 'left' | 'top', value: number, initial: string) {
+      if (!initial && value === 0) {
+        modal!.style.removeProperty(prop);
+      } else {
+        modal!.style[prop] = `${value}px`;
+      }
+    }
 
     const handlePointerMove = (moveEvent: PointerEvent) => {
       // 鼠标在窗口外松开时浏览器可能收不到 pointerup，这里用按键状态兜底结束拖拽
@@ -121,15 +153,54 @@ export function useModalResize(context: UseModalResizeContext) {
         handlePointerUp();
         return;
       }
-      // 弹窗是居中的（水平 margin:auto，垂直 vertical-align:middle），宽高增量由两侧/上下均分，
-      // 所以鼠标位移要 ×2，右下角句柄才会正好跟住鼠标；未垂直居中时纵向 1:1
-      const deltaX = (moveEvent.clientX - startX) * 2;
-      const deltaY = (moveEvent.clientY - startY) * (unref(context.centered) ? 2 : 1);
+      const pointerX = moveEvent.clientX - startX;
+      const pointerY = moveEvent.clientY - startY;
       // 尺寸夹取到 [最小尺寸, 容器可用尺寸 - 两侧留白]，超出后靠下方 keepInView 也救不回来
       const availWidth = (wrap?.clientWidth || window.innerWidth) - VIEWPORT_GAP * 2;
       const availHeight = (wrap?.clientHeight || window.innerHeight) - VIEWPORT_GAP * 2;
-      const width = clamp(rect.width + deltaX, MIN_WIDTH, availWidth);
-      const height = clamp(rect.height + deltaY, MIN_HEIGHT, availHeight);
+      let width = rect.width;
+      let height = rect.height;
+      let leftOffset = 0;
+      let topOffset = 0;
+
+      if (direction === 'bottom-right') {
+        // 原有行为：居中布局的宽高增量由两侧/上下均分，鼠标位移 ×2 句柄才会跟手
+        width = clamp(rect.width + pointerX * 2, MIN_WIDTH, availWidth);
+        height = clamp(rect.height + pointerY * (centeredY ? 2 : 1), MIN_HEIGHT, availHeight);
+      } else {
+        if (direction === 'right' || direction === 'left') {
+          const rawWidth = direction === 'right' ? rect.width + pointerX : rect.width - pointerX;
+          width = clamp(rawWidth, MIN_WIDTH, availWidth);
+          const appliedWidth = width - rect.width;
+          // 水平方向始终由 margin:auto 居中，宽度变化会向左右各扩展一半。
+          // 右/左边缘拖拽分别反向补偿半个增量，使对侧边缘保持不动、拖拽侧跟住鼠标
+          leftOffset = direction === 'right' ? appliedWidth / 2 : -appliedWidth / 2;
+        }
+        if (direction === 'bottom' || direction === 'top') {
+          const rawHeight = direction === 'bottom' ? rect.height + pointerY : rect.height - pointerY;
+          height = clamp(rawHeight, MIN_HEIGHT, availHeight);
+          const appliedHeight = height - rect.height;
+          // 垂直居中时高度变化由上下均分；未居中时高度只向下扩展
+          if (direction === 'bottom') {
+            topOffset = centeredY ? appliedHeight / 2 : 0;
+          } else {
+            topOffset = centeredY ? -appliedHeight / 2 : -appliedHeight;
+          }
+        }
+      }
+
+      // 叠加 keepInView 上次产生的修正，避免弹窗贴边时反复跳动
+      const currentLeft = modal.style.left ? Number.parseFloat(modal.style.left) || 0 : startLeft;
+      const currentTop = modal.style.top ? Number.parseFloat(modal.style.top) || 0 : startTop;
+      const leftCorrection = currentLeft - baseLeft;
+      const topCorrection = currentTop - baseTop;
+      const nextLeft = startLeft + leftOffset + leftCorrection;
+      const nextTop = startTop + topOffset + topCorrection;
+      baseLeft = startLeft + leftOffset;
+      baseTop = startTop + topOffset;
+      applyOffset('left', nextLeft, initialLeft);
+      applyOffset('top', nextTop, initialTop);
+
       // 不能写内联 width/height：antd 的 Panel 每次渲染都会用 props 里的 width/height 重写内联样式，
       // 关闭/重渲染时会「闪回」原始尺寸。改为写 CSS 变量 + 标记属性，由样式表以 !important 接管
       modal.style.setProperty('--jeesite-modal-width', `${width}px`);
@@ -188,8 +259,10 @@ export function useModalResize(context: UseModalResizeContext) {
       window.removeEventListener('pointermove', handlePointerMove);
       window.removeEventListener('pointerup', handlePointerUp);
       window.removeEventListener('pointercancel', handlePointerUp);
+      cleanupDrag = null;
     };
 
+    cleanupDrag = handlePointerUp;
     window.addEventListener('pointermove', handlePointerMove);
     window.addEventListener('pointerup', handlePointerUp);
     window.addEventListener('pointercancel', handlePointerUp);
@@ -207,6 +280,7 @@ export function useModalResize(context: UseModalResizeContext) {
       start();
     } else {
       clearRetry();
+      unbind();
     }
   });
 
