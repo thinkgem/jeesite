@@ -63,9 +63,9 @@ public class EmpUserServiceSupport extends CrudService<EmpUserDao, EmpUser>
 	 */
 	@Override
 	public void addFieldScopeFilter(EmpUser empUser) {
-//		SqlMap sqlMap = empUser.sqlMap();
-//		// 举例1：角色级别：角色管理 -> 字段权限 -> 角色字段权限
-//		sqlMap.getFieldScope().addFilter();
+		SqlMap sqlMap = empUser.sqlMap();
+		// 举例1：角色级别：角色管理 -> 字段权限 -> 角色字段权限
+		sqlMap.getFieldScope().addFilter();
 //		// 举例2：菜单级别：角色管理 -> 字段权限 -> 菜单字段权限
 //		sqlMap.getFieldScope().addFilterByPermission("sys:empUser:view,sys:empUser:edit");
 	}

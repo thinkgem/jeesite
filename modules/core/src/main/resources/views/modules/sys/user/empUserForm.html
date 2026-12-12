@@ -19,6 +19,7 @@
 				<% if(op == 'add' || op == 'edit') { %>
 				<div class="form-unit">${text('基本信息')}</div>
 				<div class="row">
+					<% if(hasField('employee.office.officeCode', 'edit', fieldScope!)){ %>
 					<div class="col-xs-6">
 						<div class="form-group">
 							<label class="control-label col-sm-4" title="">
@@ -31,6 +32,8 @@
 							</div>
 						</div>
 					</div>
+					<% } %>
+					<% if(hasField('employee.company.companyCode', 'edit', fieldScope!)){ %>
 					<div class="col-xs-6">
 						<div class="form-group">
 							<label class="control-label col-sm-4" title="">
@@ -43,9 +46,11 @@
 							</div>
 						</div>
 					</div>
+					<% } %>
 				</div>
 				<% } %>
 				<div class="row">
+					<% if(op == 'auth' || hasField('loginCode', 'edit', fieldScope!)){ %>
 					<div class="col-xs-6">
 						<div class="form-group">
 							<label class="control-label col-sm-4" title="">
@@ -59,6 +64,8 @@
 							</div>
 						</div>
 					</div>
+					<% } %>
+					<% if(op == 'auth' || hasField('userName', 'edit', fieldScope!)){ %>
 					<div class="col-xs-6">
 						<div class="form-group">
 							<label class="control-label col-sm-4" title="">
@@ -68,9 +75,11 @@
 							</div>
 						</div>
 					</div>
+					<% } %>
 				</div>
 				<% if(op == 'add' || op == 'edit') { %>
 				<div class="row">
+					<% if(hasField('email', 'edit', fieldScope!)){ %>
 					<div class="col-xs-6">
 						<div class="form-group">
 							<label class="control-label col-sm-4" title="">
@@ -83,6 +92,8 @@
 							</div>
 						</div>
 					</div>
+					<% } %>
+					<% if(hasField('mobile', 'edit', fieldScope!)){ %>
 					<div class="col-xs-6">
 						<div class="form-group">
 							<label class="control-label col-sm-4" title="">
@@ -95,8 +106,10 @@
 							</div>
 						</div>
 					</div>
+					<% } %>
 				</div>
 				<div class="row">
+					<% if(hasField('phone', 'edit', fieldScope!)){ %>
 					<div class="col-xs-6">
 						<div class="form-group">
 							<label class="control-label col-sm-4" title="">
@@ -109,6 +122,8 @@
 							</div>
 						</div>
 					</div>
+					<% } %>
+					<% if(hasField('userWeight', 'edit', fieldScope!)){ %>
 					<div class="col-xs-6">
 						<div class="form-group">
 							<label class="control-label col-sm-4" title="">
@@ -118,8 +133,10 @@
 							</div>
 						</div>
 					</div>
+					<% } %>
 				</div>
 				<div class="row">
+					<% if(hasField('sex', 'edit', fieldScope!)){ %>
 					<div class="col-xs-6">
 						<div class="form-group">
 							<label class="control-label col-sm-4" title="">
@@ -129,9 +146,11 @@
 							</div>
 						</div>
 					</div>
+					<% } %>
 				</div>
 				<div class="form-unit">${text('详细信息')}</div>
 				<div class="row">
+					<% if(hasField('employee.empNo', 'edit', fieldScope!)){ %>
 					<div class="col-xs-6">
 						<div class="form-group">
 							<label class="control-label col-sm-4" title="">
@@ -143,6 +162,8 @@
 							</div>
 						</div>
 					</div>
+					<% } %>
+					<% if(hasField('employee.empName', 'edit', fieldScope!)){ %>
 					<div class="col-xs-6">
 						<div class="form-group">
 							<label class="control-label col-sm-4" title="">
@@ -152,8 +173,10 @@
 							</div>
 						</div>
 					</div>
+					<% } %>
 				</div>
 				<div class="row">
+					<% if(hasField('employee.employeePosts', 'edit', fieldScope!)){ %>
 					<div class="col-xs-6">
 						<div class="form-group">
 							<label class="control-label col-sm-4" title="">
@@ -164,6 +187,8 @@
 							</div>
 						</div>
 					</div>
+					<% } %>
+					<% if(hasField('employee.empNameEn', 'edit', fieldScope!)){ %>
 					<div class="col-xs-6">
 						<div class="form-group">
 							<label class="control-label col-sm-4" title="">
@@ -173,6 +198,7 @@
 							</div>
 						</div>
 					</div>
+					<% } %>
 				</div>
 				<div class="row">
 					<div class="col-xs-12">
@@ -189,6 +215,7 @@
 					</div>
 				</div>
 				<div class="row">
+					<% if(hasField('remarks', 'edit', fieldScope!)){ %>
 					<div class="col-xs-12">
 						<div class="form-group">
 							<label class="control-label col-sm-2" title="">
@@ -198,6 +225,7 @@
 							</div>
 						</div>
 					</div>
+					<% } %>
 				</div>
 				<% } %>
 				<% if(hasPermi('sys:empUser:authRole') && (op == 'add' || op == 'auth')) { %>

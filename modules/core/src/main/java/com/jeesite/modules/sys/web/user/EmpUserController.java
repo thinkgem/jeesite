@@ -97,17 +97,25 @@ public class EmpUserController extends BaseController {
 	
 	@RequiresPermissions("sys:empUser:view")
 	@RequestMapping(value = "list")
-	public String list(EmpUser empUser, Model model) {
+	public String list(EmpUser empUser, @Parameter(description = "查询全部数据") @RequestParam(required = false) boolean isAll, Model model) {
 		// 获取角色列表
 		Role role = new Role();
 		role.setUserType(User.USER_TYPE_EMPLOYEE);
 		model.addAttribute("roleList", roleService.findList(role));
+		
 		// 获取岗位列表
 		Post post = new Post();
 		model.addAttribute("postList", postService.findList(post));
 		model.addAttribute("empUser", empUser);
+		
 		// 获取控制权限类型
 		model.addAttribute("ctrlPermi", Global.getConfig("user.adminCtrlPermi", "2"));
+		
+		// 获取字段权限配置
+		if (!isAll || Global.isStrictMode()){
+			empUserService.addFieldScopeFilter(empUser);
+    		model.addAttribute("fieldScope", empUser.sqlMap().getFieldScope().getFilterConfig());
+		}
 		return "modules/sys/user/empUserList";
 	}
 
@@ -137,7 +145,8 @@ public class EmpUserController extends BaseController {
 
 	@RequiresPermissions("sys:empUser:view")
 	@RequestMapping(value = "form")
-	public String form(EmpUser empUser, @Parameter(description = "操作类型") String op, Model model) {
+	public String form(EmpUser empUser, @Parameter(description = "操作类型") String op, 
+					    @Parameter(description = "查询全部数据") @RequestParam(required = false) boolean isAll, Model model) {
 		
 		Employee employee = empUser.getEmployee();
 		
@@ -178,6 +187,12 @@ public class EmpUserController extends BaseController {
 		model.addAttribute("ctrlPermi", Global.getConfig("user.adminCtrlPermi", "2"));
 		model.addAttribute("officeRolePermi", Global.getConfigToBoolean("user.officeRolePermi", "false"));
 		model.addAttribute("postRolePermi", Global.getConfigToBoolean("user.postRolePermi", "false"));
+		
+		// 获取字段权限配置
+		if (!isAll || Global.isStrictMode()){
+			empUserService.addFieldScopeFilter(empUser);
+    		model.addAttribute("fieldScope", empUser.sqlMap().getFieldScope().getFilterConfig());
+		}
 		return "modules/sys/user/empUserForm";
 	}
 
