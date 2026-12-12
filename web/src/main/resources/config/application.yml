@@ -713,7 +713,7 @@ shiro:
 #  # 是否允许接收跨域的Cookie凭证数据 CORS
 #  accessControlAllowCredentials: false
 #  
-#  # 允许的网站来源地址，不设置为全部地址（避免一些跨站点请求伪造 CSRF、防盗链）
+#  # 允许的网站来源地址，不设置为全部允许（避免跨站点请求伪造 CSRF、防盗链）。v5.20.1 开始将前缀匹配替换为 Ant 点分隔匹配，同 accessControlAllowOrigin
 #  allowReferers: http://127.0.0.1,http://localhost
 #
 #  # 允许重定向的地址，不设置为全部允许，设置this只允许本项目内部跳转，多个用逗号隔开，例如：this,http://*.jeesite.com
