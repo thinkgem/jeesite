@@ -42,6 +42,7 @@
   import { Input, Popconfirm } from 'antdv-next';
   import { useI18n } from '@jeesite/core/hooks/web/useI18n';
   import { useMessage } from '@jeesite/core/hooks/web/useMessage';
+  import { useFieldScope } from '@jeesite/core/hooks/web/useFieldScope';
   import { useGlobSetting } from '@jeesite/core/hooks/setting';
   import { downloadByUrl } from '@jeesite/core/utils/file/download';
   import { router } from '@jeesite/core/router';
@@ -70,6 +71,7 @@
 
   const { t } = useI18n('sys.empUser');
   const { showMessage, createConfirm } = useMessage();
+  const { filterColumns } = useFieldScope();
   const { meta } = unref(router.currentRoute);
   const getTitle = {
     icon: meta.icon || 'simple-line-icons:user',
@@ -321,7 +323,7 @@
   const selectedRowKeysRef = ref<string[]>([]);
   const [registerDrawer, { openDrawer }] = useDrawer();
   const [registerAuthDataSourceDrawer, { openDrawer: openAuthDataScopeDrawer }] = useDrawer();
-  const [BasicTable, { reload, getForm }] = useBasicTable<EmpUser>({
+  const [BasicTable, { reload, getForm, setColumns }] = useBasicTable<EmpUser>({
     api: empUserListData,
     beforeFetch: (params) => {
       params.ctrlPermi = ctrlPermi.value;
@@ -355,6 +357,8 @@
       value: item.roleCode,
     }));
     ctrlPermi.value = res.ctrlPermi || '2';
+    // 字段权限：按后端下发的配置过滤表格列
+    setColumns(filterColumns(tableColumns, res.fieldScope) as unknown as BasicColumn[]);
     await reload();
   });
 

@@ -40,6 +40,7 @@
   import { Alert } from 'antdv-next';
   import { useI18n } from '@jeesite/core/hooks/web/useI18n';
   import { useMessage } from '@jeesite/core/hooks/web/useMessage';
+  import { useFieldScope } from '@jeesite/core/hooks/web/useFieldScope';
   import { router } from '@jeesite/core/router';
   import { Icon } from '@jeesite/core/components/Icon';
   import { FormExtend, FormSchema, useBasicForm } from '@jeesite/core/components/Form';
@@ -55,6 +56,7 @@
 
   const { t } = useI18n('sys.empUser');
   const { showMessage } = useMessage();
+  const { filterSchemas } = useFieldScope();
   const { meta } = unref(router.currentRoute);
   const record = ref<EmpUser>({} as EmpUser);
   const formEmployeeOfficeListRef = shallowRef<InstanceType<typeof FormEmployeeOfficeList>>();
@@ -273,7 +275,7 @@
     },
   ];
 
-  const [BasicForm, { resetFields, setFieldsValue, updateSchema, validate }] = useBasicForm<EmpUser>({
+  const [BasicForm, { resetFields, setFieldsValue, updateSchema, resetSchema, validate }] = useBasicForm<EmpUser>({
     schemas: inputFormSchemas,
     baseColProps: { md: 24, lg: 12 },
     labelWidth: 120,
@@ -291,6 +293,10 @@
     ctrlPermi.value = res.ctrlPermi || '2';
     officeRolePermi.value = res.officeRolePermi || false;
     postRolePermi.value = res.postRolePermi || false;
+    // 字段权限：新增、编辑时按编辑权限过滤表单字段
+    const scopedSchemas =
+      op.value === 'add' || op.value === 'edit' ? filterSchemas(inputFormSchemas, res.fieldScope) : inputFormSchemas;
+    await resetSchema(scopedSchemas as unknown as FormSchema[]);
     await setFieldsValue(record.value);
     await updateSchema([
       {
