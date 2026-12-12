@@ -437,7 +437,7 @@ VITE_LEGACY = true
   const [registerForm, { resetFields, setFieldsValue, validate }] = useForm({
     labelWidth: 120,                  // 控件前面的标签宽度
     schemas: inputFormSchemas,        // 控件定义列表
-    baseColProps: { lg: 12, md: 24 }, // 控件默认栅格布局方式（响应式）
+    baseColProps: { md: 24, lg: 12 }, // 控件默认栅格布局方式（响应式）
   });
 
   // 当前表单子表格定义
@@ -635,7 +635,7 @@ VITE_LEGACY = true
 
   // 表格搜索表单控件定义
   const searchForm: FormProps = {
-    baseColProps: { lg: 6, md: 8 }, // 表单栅格布局
+    baseColProps: { md: 8, lg: 6 }, // 表单栅格布局
     labelWidth: 90,                 // 表单标签宽度
     schemas: [
       {

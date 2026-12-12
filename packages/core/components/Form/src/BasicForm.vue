@@ -9,6 +9,7 @@
     v-bind="getBindValue"
     :class="getFormClass"
     :model="getFormModel"
+    @vue:mounted="handleFormMounted"
     @keypress.enter="handleEnterPress"
   >
     <slot name="formTop"></slot>
@@ -17,7 +18,7 @@
       <template v-for="schema in getSchema" :key="schema.field">
         <FormItem
           :schema="schema"
-          :formProps="getProps"
+          :formProps="formItemProps"
           :formModel="formModel"
           :setFormModel="setFormModel"
           :defaultValues="defaultValueRef"
@@ -41,17 +42,21 @@
   </Form>
 </template>
 <script lang="ts" setup name="BasicForm">
+  import type { VNode } from 'vue';
+
   import { Ref, shallowRef } from 'vue';
   import type { AdvanceState } from './types/hooks';
   import type { FormActionType, FormProps, FormSchema } from './types/form';
   import type { FormField, FormRecordable } from '@jeesite/types/record';
 
   import { reactive, ref, computed, unref, onMounted, watch, nextTick } from 'vue';
+  import { useResizeObserver } from '@vueuse/core';
+  import { screenEnum } from '@jeesite/core/enums/breakpointEnum';
   import { Form, Row } from 'antdv-next';
   import FormItem from './components/FormItem.vue';
   import FormAction from './components/FormAction.vue';
 
-  import { dateItemType } from './helper';
+  import { dateItemType, resolveFormLayout } from './helper';
   import { dateUtil } from '@jeesite/core/utils/dateUtil';
 
   // import { cloneDeep } from 'lodash-es';
@@ -90,6 +95,13 @@
   const formElRef = shallowRef<Nullable<FormActionType>>(null);
   const validateTriggerRef = ref<string | string[] | false>(false);
 
+  // 表单根元素：自动布局按表单实际宽度判断，而非浏览器窗口宽度
+  const formRootEl = ref<HTMLElement | null>(null);
+  const formWidth = ref<number | null>(null);
+  useResizeObserver(formRootEl, (entries) => {
+    formWidth.value = entries[0]?.contentRect.width ?? null;
+  });
+
   // Get the basic configuration of the form
   const getProps = computed((): FormProps => {
     return { ...props, ...(unref(propsRef) as unknown as FormProps) } as FormProps;
@@ -100,6 +112,7 @@
       'jeesite-basic-form',
       {
         ['jeesite-basic-form--compact']: unref(getProps).compact,
+        ['jeesite-basic-form--xs']: formWidth.value !== null && formWidth.value < screenEnum.XS,
       },
     ];
   });
@@ -108,10 +121,21 @@
   const getRow = computed((): Recordable => {
     const { baseRowStyle = {}, rowProps } = unref(getProps);
     return {
+      // 统一列间距：Antd 的 gutter 会以负 margin 抵消首尾列的内边距，使左、中、右边距一致
+      gutter: 24,
       style: baseRowStyle,
       ...rowProps,
     };
   });
+
+  // 自动布局：表单容器宽度小于 screenEnum.XS 时切换为垂直，否则保持水平
+  const effectiveLayout = computed(() => resolveFormLayout(unref(getProps).layout, formWidth.value));
+
+  // 传给表单项：保留原始 layout（供自动模式栅格判断）与表单容器宽度
+  const formItemProps = computed(() => ({
+    ...unref(getProps),
+    formWidth: unref(formWidth),
+  }));
 
   const getBindValue = computed(
     () =>
@@ -120,6 +144,7 @@
         ...props,
         ...unref(getProps),
         validateTrigger: unref(validateTriggerRef),
+        layout: unref(effectiveLayout),
       }) as Recordable,
   );
 
@@ -265,6 +290,10 @@
     // }
   }
 
+  function handleFormMounted(vNode: VNode) {
+    formRootEl.value = vNode.el as HTMLElement;
+  }
+
   function handleEnterPress(e: KeyboardEvent) {
     const { autoSubmitOnEnter } = unref(getProps);
     if (!autoSubmitOnEnter) return;
@@ -341,8 +370,12 @@
       }
 
       &.no-label {
-        margin-left: 30px;
+        margin-left: 20px;
       }
+    }
+
+    &.jeesite-basic-form--xs .ant-form-item.no-label {
+      margin-left: 0;
     }
 
     .ant-row > .ant-col:last-child > .ant-form-item {

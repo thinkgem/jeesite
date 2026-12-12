@@ -270,16 +270,10 @@
               > .spinDiv {
                 > .ant-form,
                 > .ant-tabs {
-                  margin-right: 25px;
+                  margin-right: 5px;
 
                   &:first-child {
                     margin-top: 20px;
-                  }
-
-                  .jeesite-form-group {
-                    .title {
-                      margin-right: -12px;
-                    }
                   }
                 }
               }

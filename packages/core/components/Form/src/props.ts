@@ -96,7 +96,10 @@ export const basicProps = {
 
   labelCol: Object as PropType<Partial<ColEx>>,
 
-  layout: propTypes.oneOf(['horizontal', 'vertical', 'inline']).def('horizontal'),
+  layout: propTypes.oneOf(['horizontal', 'vertical', 'inline', 'auto']).def('auto'),
+
+  // 列配置来源：仅决定 xs/sm/md/lg/xl/xxl 按浏览器视口还是表单容器宽度计算，默认 viewport 兼容旧配置
+  colPropsSource: propTypes.oneOf(['viewport', 'form']).def('viewport'),
 
   tableAction: {
     type: Object as PropType<Partial<TableActionType>>,

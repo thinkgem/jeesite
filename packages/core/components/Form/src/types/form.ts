@@ -51,7 +51,11 @@ export interface FormActionType {
 }
 
 export interface FormProps<T = Recordable> {
-  layout?: 'vertical' | 'inline' | 'horizontal';
+  layout?: 'vertical' | 'inline' | 'horizontal' | 'auto';
+  // 列配置来源：仅决定 xs/sm/md/lg/xl/xxl 按浏览器视口还是表单容器宽度计算，默认 viewport 兼容旧配置
+  colPropsSource?: 'viewport' | 'form';
+  // 自动布局按表单容器宽度计算栅格（由 BasicForm 注入）
+  formWidth?: number | null;
   // Form value
   model?: T;
   // Request Body

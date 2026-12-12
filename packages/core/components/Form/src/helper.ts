@@ -1,8 +1,20 @@
 import type { RuleObject } from 'antdv-next/dist/form/types';
 import type { ComponentType } from './types/index';
+import type { FormProps } from './types/form';
 import { useI18n } from '@jeesite/core/hooks/web/useI18n';
+import { screenEnum } from '@jeesite/core/enums/breakpointEnum';
 import { dateUtil } from '@jeesite/core/utils/dateUtil';
 import { isNumber } from '@jeesite/core/utils/is';
+
+/**
+ * 解析表单实际布局：auto 时按表单容器宽度切换到垂直布局
+ */
+export function resolveFormLayout(layout: FormProps['layout'], formWidth: number | null | undefined) {
+  if (layout !== 'auto') {
+    return layout ?? 'horizontal';
+  }
+  return formWidth != null && formWidth < screenEnum.XS ? 'vertical' : 'horizontal';
+}
 
 /**
  * @description: 生成placeholder

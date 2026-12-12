@@ -14,6 +14,7 @@
   import { FormItem, Col, SpaceCompact, SpaceAddon } from 'antdv-next';
   import { componentMap } from '../componentMap';
   import { BasicHelp } from '@jeesite/core/components/Basic';
+  import { screenEnum } from '@jeesite/core/enums/breakpointEnum';
   import { isBoolean, isFunction, isNull, isEmpty, isString } from '@jeesite/core/utils/is';
   import { getSlot } from '@jeesite/core/utils/helper/tsxHelper';
   import { createPlaceholderMessage, setComponentRuleType } from '../helper';
@@ -376,10 +377,12 @@
           return ''; // 占位符，什么也不输出
         } else if (component === 'Divider' || component === 'FormGroup') {
           const Comp = componentMap.get(component) as ReturnType<typeof defineComponent>;
+          // 外层已按 colProps 渲染 Col，这里不再重复包裹，避免多出一层栅格内边距
+          // 表单容器宽度传给分组组件，使其按表单大小而非浏览器视口调整标题边距
           return (
-            <Col span={24}>
-              <Comp {...unref(getComponentsProps)}>{renderLabelHelpMessage()}</Comp>
-            </Col>
+            <Comp {...unref(getComponentsProps)} formWidth={props.formProps.formWidth}>
+              {renderLabelHelpMessage()}
+            </Comp>
           );
         } else {
           const getContent = () => {
@@ -415,6 +418,39 @@
         }
       });
 
+      // 显式开启容器模式时，断点按表单宽度判断；默认仍交给 antd 按视口判断
+      const colBreakpoints = [
+        { key: 'xs', min: 0 },
+        { key: 'sm', min: screenEnum.XS },
+        { key: 'md', min: screenEnum.MD },
+        { key: 'lg', min: screenEnum.LG },
+        { key: 'xl', min: screenEnum.XL },
+        { key: 'xxl', min: screenEnum.XXL },
+      ];
+
+      // 按表单容器宽度合并响应式列宽：大断点覆盖小断点，结果写成具体 span，避免 antd 再按视口覆盖
+      function resolveColPropsByWidth(colProps: Recordable, width: number) {
+        const result = { ...colProps };
+        // xs 以下强制单列，与自动布局切垂直使用同一阈值
+        if (width < screenEnum.XS) {
+          colBreakpoints.forEach(({ key }) => delete result[key]);
+          return { ...result, span: 24 };
+        }
+        const resolved: Recordable = {};
+        colBreakpoints.forEach(({ key, min }) => {
+          if (width >= min && colProps[key] != null) {
+            const value = colProps[key];
+            if (typeof value === 'number') {
+              resolved.span = value;
+            } else if (value && typeof value === 'object') {
+              Object.assign(resolved, value);
+            }
+          }
+          delete result[key];
+        });
+        return { ...result, ...resolved, span: resolved.span ?? colProps.span ?? 24 };
+      }
+
       const getColProps = computed(() => {
         const { colProps = {}, component } = props.schema;
         if (!componentMap.has(component)) {
@@ -422,13 +458,16 @@
         }
         // console.log('getColItem', props.schema.field);
 
-        const { baseColProps = {} } = props.formProps;
+        const { baseColProps = {}, colPropsSource, formWidth } = props.formProps;
         const realColProps = props.colLayout ? { ...baseColProps, ...colProps } : {};
         if (!realColProps.xs) {
           realColProps.xs = 24;
         }
         if (!realColProps.sm) {
           realColProps.sm = realColProps.md || realColProps.xs || 24;
+        }
+        if (props.colLayout && colPropsSource === 'form' && formWidth != null) {
+          return resolveColPropsByWidth(realColProps, formWidth);
         }
         return realColProps;
       });
