@@ -88,7 +88,7 @@ export const stateServerInfo = (params?: Recordable | any) =>
  * 获取实时 CPU/内存/JVM 信息
  */
 export const stateServerRtInfo = (params?: Recordable | any) =>
-  defHttp.get<RtInfo>({ url: adminPath + '/state/server/rtInfo', params });
+  defHttp.get<RtInfo>({ url: adminPath + '/state/server/rtInfo?__notUpdateSession=true', params });
 
 /**
  * 执行 JVM 垃圾回收
