@@ -1,6 +1,10 @@
 
 第三方依赖 License 特别声明 (Third-Party License Notices):
 
+本项目在开发、构建和运行过程中使用了以下第三方开源软件。各第三方组件
+分别遵循其自身的许可证，具体版本以 package.json 和 pnpm-lock.yaml 为准。
+如需获取完整许可证文本，请查阅对应依赖包内的 LICENSE 文件或官方仓库。
+
 1. MIT：Vue、antdv-next、@v-c/*、axios、dayjs、lodash-es、pinia、vue-router、vue-i18n、
    @wangeditor/*、vditor、markdown-it、katex、@traptitech/markdown-it-katex、
    markdown-it-link-attributes、monaco-editor、cropperjs、print-js、sortablejs、
