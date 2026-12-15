@@ -14,8 +14,8 @@
     "@uppy/core": "2.1.5",
     "@vueuse/core": "14.4.0",
     "@vueuse/shared": "14.4.0",
-    "@wangeditor/editor": "5.1.23",
-    "@wangeditor/editor-for-vue": "5.1.12",
+    "@wangeditor-next/editor": "6.7.3",
+    "@wangeditor-next/editor-for-vue": "6.7.3",
     "@zxcvbn-ts/core": "4.2.0",
     "@codemirror/autocomplete": "6.20.3",
     "@codemirror/commands": "6.11.1",
@@ -49,7 +49,7 @@
   },
   "peerDependencies": {
     "@uppy/core": "2.1.5",
-    "@wangeditor/editor": ">=5.1.16",
+    "@wangeditor-next/editor": ">=6.7.3",
     "dom7": "4.0.4",
     "snabbdom": "3.3.1"
   },

@@ -4,7 +4,7 @@
  */
 
 import { DOMElement } from '../utils/dom';
-import { IDomEditor, SlateDescendant, SlateElement } from '@wangeditor/editor';
+import { IDomEditor, SlateDescendant, SlateElement } from '@wangeditor-next/editor';
 import { AttachmentElement } from './custom-types';
 
 function parseHtml(elem: DOMElement, children: SlateDescendant[], editor: IDomEditor): SlateElement {

@@ -3,17 +3,19 @@
  * @author wangfupeng
  */
 
-import { IUploadConfig } from '@wangeditor/editor';
+import { IUploadConfig } from '@wangeditor-next/editor';
 import { AttachmentElement } from '../custom-types';
-import { UppyFile } from '@uppy/core';
 
 type InsertFn = (fileName: string, link: string) => void;
+
+// 上传结果文件信息（wangEditor-next 未对外导出 IUploadResultFile 类型）
+export type UploadResultFile = { name: string; [key: string]: any };
 
 // 在通用 uploadConfig 上，扩展 attachment 相关配置
 export type IUploadConfigForAttachment = IUploadConfig & {
   allowedFileTypes?: string[];
   // 用户自定义插入附件
-  customInsert?: (res: any, file: UppyFile, insertFn: InsertFn) => void;
+  customInsert?: (res: any, file: UploadResultFile, insertFn: InsertFn) => void;
   // 用户自定义上传附件
   customUpload?: (files: File, insertFn: InsertFn) => void;
   // 自定义选择附件，如图床

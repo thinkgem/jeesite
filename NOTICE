@@ -6,7 +6,7 @@
 如需获取完整许可证文本，请查阅对应依赖包内的 LICENSE 文件或官方仓库。
 
 1. MIT：Vue、antdv-next、@v-c/*、axios、dayjs、lodash-es、pinia、vue-router、vue-i18n、
-   @wangeditor/*、vditor、markdown-it、katex、@traptitech/markdown-it-katex、
+   @wangeditor-next/*、vditor、markdown-it、katex、@traptitech/markdown-it-katex、
    markdown-it-link-attributes、monaco-editor、cropperjs、print-js、sortablejs、
    vite、unocss（vite、unocss 仅构建期使用）
 2. Apache-2.0：Apache ECharts、SheetJS（xlsx、cfb、ssf、codepage、adler-32、crc-32、
@@ -18,3 +18,7 @@
 5. BSD-3-Clause：highlight.js、qs、source-map-js、zrender
 6. WTFPL 或 MIT：spark-md5
 7. 0BSD：tslib
+
+BPMN 流程设计器 bpmn-js 组件 License 特别说明: 
+
+* bpmn-js use under the terms of the [bpmn.io license](http://bpmn.io/license).

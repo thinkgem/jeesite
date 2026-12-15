@@ -17,7 +17,7 @@
   </div>
 </template>
 <script lang="ts">
-  import { Boot } from '@wangeditor/editor';
+  import { Boot } from '@wangeditor-next/editor';
   import attachmentModule from './plugin-upload-attachment';
   // 要在创建编辑器之前注册，且只能注册一次，不可重复注册
   if (!window['isRegisterAttachmentModule']) {
@@ -26,15 +26,15 @@
   }
 </script>
 <script lang="ts" setup name="WangEditor">
-  import '@wangeditor/editor/dist/css/style.css'; // 引入 css
+  import '@wangeditor-next/editor/dist/css/style.css'; // 引入 css
   import { computed, watch, onBeforeUnmount, shallowRef, nextTick, onMounted } from 'vue';
-  import { Editor, Toolbar } from '@wangeditor/editor-for-vue';
-  import { i18nChangeLanguage, IDomEditor, IEditorConfig, IToolbarConfig } from '@wangeditor/editor';
+  import { Editor, Toolbar } from '@wangeditor-next/editor-for-vue';
+  import { i18nChangeLanguage, IDomEditor, IEditorConfig, IToolbarConfig } from '@wangeditor-next/editor';
   import { isNumber } from '@jeesite/core/utils/is';
   import { useLocale } from '@jeesite/core/locales/useLocale';
   import { useGlobSetting } from '@jeesite/core/hooks/setting';
-  import { uploadFile } from '@jeesite/core/api/sys/upload';
   import { buildUUID } from '@jeesite/core/utils/uuid';
+  import { uploadFile } from '@jeesite/core/api/sys/upload';
 
   const props = defineProps({
     value: {
@@ -169,7 +169,8 @@
           return customUpload(file, insertFn, 'video');
         },
       },
-    },
+      // uploadAttachment 为自定义菜单，不在 wangEditor-next 的 MENU_CONF 类型定义中，故此处断言（与旧版 MENU_CONF 的宽松类型一致）
+    } as unknown as IEditorConfig['MENU_CONF'],
   };
 
   // 编辑器实例，必须用 shallowRef

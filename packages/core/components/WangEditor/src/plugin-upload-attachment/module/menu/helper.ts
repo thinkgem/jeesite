@@ -3,11 +3,10 @@
  * @author wangfupeng
  */
 
-import Uppy, { UppyFile } from '@uppy/core';
-import { IDomEditor } from '@wangeditor/editor';
-import { createUploader } from '@wangeditor/editor';
+import { IDomEditor } from '@wangeditor-next/editor';
+import { createUploader } from '@wangeditor-next/editor';
 import { AttachmentElement } from '../custom-types';
-import { IUploadConfigForAttachment } from './config';
+import { IUploadConfigForAttachment, UploadResultFile } from './config';
 
 function getUploadAttachmentMenuConfig(editor: IDomEditor): IUploadConfigForAttachment {
   // 获取配置，见 `./config.js`
@@ -74,23 +73,26 @@ async function uploadFile(editor: IDomEditor, file: File) {
   const uppy = getUppy(editor);
 
   const { name, type, size } = file;
-  uppy.addFile({
-    name,
-    type,
-    size,
-    data: file,
-  });
+  // wangEditor-next v6 的默认上传器通过 addFiles 添加文件
+  uppy.addFiles([
+    {
+      name,
+      type,
+      size,
+      data: file,
+    },
+  ]);
   await uppy.upload();
 }
 
-// 存储 editor uppy 的关系 - 缓存 uppy ，不重复创建
-const EDITOR_TO_UPPY_MAP = new WeakMap<IDomEditor, Uppy>();
+// 存储 editor 与 uploader 的关系 - 缓存 uploader ，不重复创建
+const EDITOR_TO_UPPY_MAP = new WeakMap<IDomEditor, ReturnType<typeof createUploader>>();
 
 /**
  * 获取 uppy 实例（并通过 editor 缓存）
  * @param editor editor
  */
-function getUppy(editor: IDomEditor): Uppy {
+function getUppy(editor: IDomEditor): ReturnType<typeof createUploader> {
   // 从缓存中获取
   let uppy = EDITOR_TO_UPPY_MAP.get(editor);
   if (uppy != null) return uppy;
@@ -99,7 +101,7 @@ function getUppy(editor: IDomEditor): Uppy {
   const { onSuccess, onProgress, onFailed, customInsert, onError } = menuConfig;
 
   // 上传完成之后
-  const successHandler = (file: UppyFile, res: any) => {
+  const successHandler = (file: UploadResultFile, res: any) => {
     // 预期 res 格式：
     // 成功：{ errno: 0, data: { url } }
     // 失败：{ errno: !0, message: '失败信息' }
