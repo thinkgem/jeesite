@@ -3,13 +3,13 @@
 
 本项目在开发、构建和运行过程中使用了以下第三方开源软件。各第三方组件
 分别遵循其自身的许可证，具体版本以 pom.xml 内依赖的 version 为准。
-如需获取完整许可证文本，请查阅对应依赖包内的 LICENSE 文件或官方仓库。
+各第三方许可证的完整原文详见项目根目录的 LIC3RD.txt 文件。
 
 【数据库驱动】
 1. MySQL Connector/J —— GPL-2.0（附 Universal FOSS Exception）
 2. H2 Database（嵌入式数据库）—— MPL-2.0 或 EPL-1.0（双许可）
 3. Oracle JDBC 驱动（ojdbc8）—— Oracle Free Use Terms and Conditions (FUTC)
-4. 达梦 JDBC（DmJdbcDriver18）、人大金仓 JDBC（kingbase8）—— 由相应数据库厂商提供，遵循其厂商授权协议
+4. 达梦 JDBC（DmJdbcDriver18）、人大金仓 JDBC（kingbase8）—— Apache-2.0
 （另：PostgreSQL JDBC 为 BSD-2-Clause、SQL Server JDBC 为 MIT，均属宽松许可。）
 
 【服务端组件】
@@ -28,9 +28,11 @@
 5. jQuery Layout（jquery.layout.js）、qTip2 —— GPL 或 MIT（双许可）
 6. OFDView（cnofd.js，OFD 版式文件预览组件）—— cnofd 所有，Apache-2.0 许可
 7. JSZip-utils —— MIT 或 GPLv3（双许可）
+8. jQuery PrintArea 2.4.0 —— 自定义宽松许可（保留版本与版权声明）
+9. jQuery TableDnD、jQuery strength、jQuery resizeEnd —— MIT
 
 其余组件采用 Apache-2.0、MIT、BSD 等宽松许可，例如：
-Spring Boot、Spring Framework、MyBatis、Druid、Shiro、Quartz、Liquibase、
+Spring Boot、Spring Framework、Srping AI、MyBatis、Druid、Shiro、Quartz、Liquibase、
 Apache POI、Apache Tika、Flowable、ShardingSphere、MinIO、各云存储 SDK、
 UReport2、JODConverter、Knife4j、WxJava、Beetl；
 jQuery、jQuery UI、Bootstrap、AdminLTE、iCheck、Select2、layer/laydate/laytpl、
