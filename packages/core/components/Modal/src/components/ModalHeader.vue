@@ -1,6 +1,7 @@
 <template>
   <BasicTitle :helpMessage="helpMessage">
-    {{ title }}
+    <slot name="title"></slot>
+    {{ !$slots.title ? title : '' }}
     <slot name="appendHeader"></slot>
   </BasicTitle>
 </template>
