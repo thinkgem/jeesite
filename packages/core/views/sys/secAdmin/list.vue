@@ -21,9 +21,8 @@
         </a>
       </template>
       <template #form-formTop>
-        <div class="mx-2 mb-3">
+        <div v-if="showAlert" class="mx-2 mb-3">
           <Alert
-            v-if="showAlert"
             :afterClose="handleAlertClose"
             :title="`二级管理员是系统管理员的下级管理员，其控制权限类型包括：
                     （1）拥有的权限：您的上级给您分配什么权限，您就能看什么数据，包括您所属机构及下级数据或其它树形结构数据的本级及下级数据；
