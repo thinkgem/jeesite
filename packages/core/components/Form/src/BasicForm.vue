@@ -99,7 +99,11 @@
   const formRootEl = ref<HTMLElement | null>(null);
   const formWidth = ref<number | null>(null);
   useResizeObserver(formRootEl, (entries) => {
-    formWidth.value = entries[0]?.contentRect.width ?? null;
+    // 页签停用或表单隐藏时宽度为 0，忽略避免布局来回切换
+    const width = entries[0]?.contentRect.width ?? 0;
+    if (width > 0) {
+      formWidth.value = width;
+    }
   });
 
   // Get the basic configuration of the form

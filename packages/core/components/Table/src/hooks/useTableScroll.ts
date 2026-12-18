@@ -1,6 +1,6 @@
 import type { BasicTableProps, TableRowSelection, BasicColumn } from '../types/table';
 import { Ref, ComputedRef, ref } from 'vue';
-import { computed, unref, nextTick, watch } from 'vue';
+import { computed, unref, onBeforeUnmount, watch } from 'vue';
 import { getRefElement, getViewportOffset } from '@jeesite/core/utils/domUtils';
 import { isBoolean } from '@jeesite/core/utils/is';
 import { useWindowSizeFn } from '@jeesite/core/hooks/event/useWindowSizeFn';
@@ -19,7 +19,16 @@ export function useTableScroll(
   formRef: Ref<ComponentRef>,
 ) {
   const tableHeightRef = ref<number | string | undefined>(167);
+  const heightBoundaryRef = ref<HTMLElement | null>(null);
+  let heightBoundarySize = '';
+  const TABLE_HEIGHT_TOLERANCE = 15;
+  let suppressResizeUntil = 0;
   const modalFn = useModalContext();
+
+  function setHeightBoundary(el: HTMLElement | null) {
+    heightBoundaryRef.value = el;
+    heightBoundarySize = el ? `${el.clientWidth}x${el.clientHeight}` : '';
+  }
 
   const getCanResize = computed(() => {
     const { canResize, scroll } = unref(propsRef);
@@ -29,45 +38,41 @@ export function useTableScroll(
   const tableScrollRef = ref();
   const { refY: tableScrollRefY } = useScroll(tableScrollRef);
 
+  function updateScrollBarClass(tableEl: HTMLElement, bodyEl: HTMLElement) {
+    tableEl.classList.toggle('hide-scrollbar-y', bodyEl.scrollHeight <= bodyEl.clientHeight);
+    tableEl.classList.toggle('hide-scrollbar-x', bodyEl.scrollWidth <= bodyEl.clientWidth);
+  }
+
   function calcTableHeight() {
     const { resizeHeightOffset, pagination, maxHeight, minHeight, isCanResizeParent, useSearchForm } = unref(propsRef);
     const tableData = unref(getDataSourceRef);
 
     const tableEl = getRefElement(tableRef);
-    if (!tableEl) return;
+    if (!tableEl || !tableEl.isConnected) return;
 
     const bodyEl = tableEl.querySelector('.ant-table-body') as HTMLElement;
-
     if (bodyEl) {
       tableScrollRef.value = bodyEl;
-      bodyEl.scrollTop = tableScrollRefY.value;
-
-      document.body.scrollTop = document.documentElement.scrollTop = 0;
-      const hasScrollBarY = bodyEl.scrollHeight > bodyEl.clientHeight;
-      const hasScrollBarX = bodyEl.scrollWidth > bodyEl.clientWidth;
-
-      const tableClassList = tableEl.classList;
-      if (hasScrollBarY) {
-        tableClassList.contains('hide-scrollbar-y') && tableClassList.remove('hide-scrollbar-y');
-      } else {
-        !tableClassList.contains('hide-scrollbar-y') && tableClassList.add('hide-scrollbar-y');
-      }
-
-      if (hasScrollBarX) {
-        tableClassList.contains('hide-scrollbar-x') && tableClassList.remove('hide-scrollbar-x');
-      } else {
-        !tableClassList.contains('hide-scrollbar-x') && tableClassList.add('hide-scrollbar-x');
-      }
-
-      bodyEl.style.height = 'unset';
     }
 
     // if (!unref(getCanResize) || !unref(tableData) || tableData.length === 0) return;
-    if (!unref(getCanResize)) return;
+    if (!unref(getCanResize)) {
+      if (bodyEl) {
+        bodyEl.style.height = 'unset';
+        updateScrollBarClass(tableEl, bodyEl);
+      }
+      return;
+    }
 
     // Add a delay to get the correct bottomIncludeBody paginationHeight footerHeight headerHeight
     const headEl = tableEl.querySelector('.ant-table-thead') as HTMLElement;
     if (!headEl) return;
+
+    // 测量前先清空表体高度，避免旧高度或自然高度产生纵向滚动条影响宽度和表单布局
+    if (bodyEl) {
+      bodyEl.style.height = '0px';
+    }
+    document.body.scrollTop = document.documentElement.scrollTop = 0;
 
     // Table height from bottom height-custom offset
     let paddingHeight = 9;
@@ -115,6 +120,7 @@ export function useTableScroll(
     let bottomIncludeBody = 0;
     let titleIncluded = false;
     if (wrapEl && isCanResizeParent) {
+      setHeightBoundary(wrapEl);
       const tablePadding = 12;
       const formMargin = 16;
       let paginationMargin = 10;
@@ -132,7 +138,21 @@ export function useTableScroll(
       bottomIncludeBody = wrapHeight - formHeight - titleHeight - tablePadding - paginationMargin;
       titleIncluded = true;
     } else {
-      bottomIncludeBody = getViewportOffset(headEl).bottomIncludeBody;
+      // 普通页面按 jeesite-layout-content 底边计算；弹窗、抽屉等独立滚动容器按最近的 scrollbar__wrap 计算
+      const layoutContentEl = headEl.closest('.jeesite-layout-content') as HTMLElement | null;
+      const scrollWrapEl = layoutContentEl ? null : (headEl.closest('.scrollbar__wrap') as HTMLElement | null);
+      const boundaryEl = layoutContentEl ?? scrollWrapEl;
+      if (boundaryEl) {
+        setHeightBoundary(boundaryEl);
+        const style = getComputedStyle(boundaryEl);
+        const paddingBottom = Number.parseFloat(style.paddingBottom) || 0;
+        const borderBottom = Number.parseFloat(style.borderBottomWidth) || 0;
+        const boundaryBottom = boundaryEl.getBoundingClientRect().bottom - paddingBottom - borderBottom;
+        bottomIncludeBody = boundaryBottom - headEl.getBoundingClientRect().top - (layoutContentEl ? 0 : 8);
+      } else {
+        setHeightBoundary(null);
+        bottomIncludeBody = getViewportOffset(headEl).bottomIncludeBody;
+      }
     }
     let height =
       bottomIncludeBody - (resizeHeightOffset || 0) - paddingHeight - paginationHeight - footerHeight - headerHeight;
@@ -140,15 +160,27 @@ export function useTableScroll(
       height = minHeight;
     }
     height = (height > maxHeight! ? (maxHeight as number) : height) ?? height;
+    height = Math.round(height);
 
-    // Set table height
-    tableHeightRef.value = height;
-    // Solve the problem of modal adaptive height calculation when the form is placed in the modal
-    modalFn?.redoModalHeight?.();
+    // 高度差在容差内时沿用原高度，避免表格高度微小变化引起的反复布局
+    const currentHeight = Number(tableHeightRef.value) || 0;
+    const heightUnchanged = Math.abs(currentHeight - height) <= TABLE_HEIGHT_TOLERANCE;
+    if (heightUnchanged) {
+      height = currentHeight;
+    } else {
+      // Set table height
+      tableHeightRef.value = height;
+      // Solve the problem of modal adaptive height calculation when the form is placed in the modal
+      modalFn?.redoModalHeight?.();
+      // 表格高度写入后，短时间内忽略边界变化回调，避免表格撑大容器后再次触发自身重算
+      suppressResizeUntil = performance.now() + 100;
+    }
 
     // Set body height
     if (bodyEl) {
       bodyEl.style.height = `${height}px`;
+      bodyEl.scrollTop = tableScrollRefY.value;
+      updateScrollBarClass(tableEl, bodyEl);
     }
 
     // Set empty data height
@@ -183,16 +215,61 @@ export function useTableScroll(
     }
   }
 
-  function redoHeight() {
-    nextTick(() => {
+  let heightTimerId = 0;
+  let heightFrameId = 0;
+  let activationFrameId = 0;
+  let heightMounted = false;
+  function calcTableHeightInFrame() {
+    if (heightFrameId) return;
+    heightFrameId = requestAnimationFrame(() => {
+      heightFrameId = 0;
       calcTableHeight();
-    }).then();
+    });
+  }
+  // 已有待执行任务时合并本次变化；静默期内延迟到静默期结束后再计算，否则立即在下一帧计算
+  function scheduleCalcTableHeight() {
+    if (heightTimerId || heightFrameId) return;
+    const remaining = suppressResizeUntil - performance.now();
+    if (remaining > 0) {
+      heightTimerId = window.setTimeout(() => {
+        heightTimerId = 0;
+        scheduleCalcTableHeight();
+      }, remaining + 16);
+    } else {
+      calcTableHeightInFrame();
+    }
+  }
+  onBeforeUnmount(() => {
+    if (heightTimerId) {
+      clearTimeout(heightTimerId);
+    }
+    if (heightFrameId) {
+      cancelAnimationFrame(heightFrameId);
+    }
+    if (activationFrameId) {
+      cancelAnimationFrame(activationFrameId);
+    }
+  });
+
+  // 边界尺寸变化时重算，尺寸未变化（如初次观察通知）直接忽略
+  function handleHeightBoundaryResize() {
+    const el = heightBoundaryRef.value;
+    if (!el) return;
+    const size = `${el.clientWidth}x${el.clientHeight}`;
+    if (size === heightBoundarySize) return;
+    heightBoundarySize = size;
+    scheduleCalcTableHeight();
+  }
+  useResizeObserver(heightBoundaryRef, handleHeightBoundaryResize);
+
+  function redoHeight() {
+    scheduleCalcTableHeight();
   }
 
   watch(
     () => [unref(getCanResize), unref(getDataSourceRef)?.length],
     () => {
-      calcTableHeight();
+      scheduleCalcTableHeight();
     },
     { flush: 'post' },
   );
@@ -207,12 +284,28 @@ export function useTableScroll(
   useResizeObserver(wrapRef, useDebounceFn(calcTableWidth, 100));
 
   onMountedOrActivated(() => {
-    calcTableHeight();
+    if (heightMounted) {
+      // 页签重新激活时等一帧，让 KeepAlive 激活后的布局和表单宽度更新完成
+      if (activationFrameId) {
+        cancelAnimationFrame(activationFrameId);
+      }
+      activationFrameId = requestAnimationFrame(() => {
+        activationFrameId = 0;
+        scheduleCalcTableHeight();
+      });
+    } else {
+      heightMounted = true;
+      scheduleCalcTableHeight();
+    }
     calcTableWidth();
   });
 
   useWindowSizeFn(() => {
-    calcTableHeight();
+    // 有有效边界元素时由其自身的 ResizeObserver 负责重算，这里只做无边界元素时的兜底
+    if (heightBoundaryRef.value?.isConnected) {
+      return;
+    }
+    scheduleCalcTableHeight();
     calcTableWidth();
   }, 200);
 

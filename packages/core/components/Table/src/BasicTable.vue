@@ -166,14 +166,14 @@
     return { ...props, ...unref(innerPropsRef) } as BasicTableProps;
   });
 
-  const isFixedHeightPage = inject(PageWrapperFixedHeightKey, false);
-  watchEffect(() => {
-    unref(isFixedHeightPage) &&
-      props.canResize &&
-      console.log(
-        "'canResize' of BasicTable may not work in PageWrapper with 'fixedHeight' (especially in hot updates)",
-      );
-  });
+  // const isFixedHeightPage = inject(PageWrapperFixedHeightKey, false);
+  // watchEffect(() => {
+  //   unref(isFixedHeightPage) &&
+  //     props.canResize &&
+  //     console.log(
+  //       "'canResize' of BasicTable may not work in PageWrapper with 'fixedHeight' (especially in hot updates)",
+  //     );
+  // });
 
   const { getLoading, setLoading } = useLoading(getProps);
   const { getPaginationInfo, getPagination, setPagination, setShowPagination, getShowPagination } =
@@ -416,10 +416,9 @@
 
   watch(
     () => unref(getProps).useSearchForm,
-    (val) => {
+    () => {
       redoTableHeight();
     },
-    { immediate: true },
   );
 
   function handleShowSearchFormToggle() {
@@ -671,7 +670,8 @@
       // padding: 15px 15px 0 15px;
 
       .ant-form {
-        padding: 12px 10px 6px;
+        // 左右内边距与表单栅格 gutter(24/2) 一致，避免负边距溢出内容区触发 PageWrapper 横向滚动
+        padding: 12px 12px 6px;
         background-color: @component-background;
         // border-radius: 5px;
         border-top: 1px solid @table-border-color !important;
