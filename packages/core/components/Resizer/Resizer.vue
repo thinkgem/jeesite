@@ -11,7 +11,7 @@
   </div>
 </template>
 <script lang="ts" setup name="JeeSiteResizer">
-  import { computed, defineComponent, reactive, ref, unref, watch } from 'vue';
+  import { computed, onBeforeUnmount, reactive, ref, watch } from 'vue';
   import { useI18n } from '@jeesite/core/hooks/web/useI18n';
   import { Icon } from '@jeesite/core/components/Icon';
   import { useEventListener } from '@jeesite/core/hooks/event/useEventListener';
@@ -35,6 +35,8 @@
     lastX: 0,
     lastY: 0,
   });
+  let dragging = false;
+  let previousUserSelect = '';
 
   watch(
     () => props.collapsed,
@@ -91,6 +93,11 @@
     if (isCollapsed.value) {
       return;
     }
+    // 拖拽时禁用文本选择，避免经过页面文字时将其选中
+    event.preventDefault();
+    dragging = true;
+    previousUserSelect = document.body.style.userSelect;
+    document.body.style.userSelect = 'none';
     drift.lastX = event.screenX;
     drift.lastY = event.screenY;
     document.addEventListener('mousemove', onMouseMove);
@@ -103,13 +110,17 @@
   }
 
   function onMouseUp() {
-    if (isCollapsed.value) {
+    if (!dragging) {
       return;
     }
+    dragging = false;
+    document.body.style.userSelect = previousUserSelect;
     document.removeEventListener('mousemove', onMouseMove);
     drift.lastX = 0;
     drift.lastY = 0;
   }
+
+  onBeforeUnmount(onMouseUp);
 
   function toggle() {
     isCollapsed.value = !isCollapsed.value;
@@ -124,6 +135,7 @@
     align-items: center;
     width: 6px;
     overflow: hidden;
+    user-select: none;
 
     .resiezer-toggler {
       cursor: pointer;
@@ -132,7 +144,7 @@
 
       .resizer-content {
         padding: 15px 0;
-        margin-top: -30px;
+        margin-top: -10px;
         font-size: 9px;
         color: @text-color-secondary;
         user-select: none;
