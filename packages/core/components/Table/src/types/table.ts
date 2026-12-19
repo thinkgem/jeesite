@@ -6,7 +6,6 @@ import type { ColumnProps } from 'antdv-next/dist/table/Column';
 import type { TableDataIndex } from '@jeesite/types/record';
 
 import { ComponentType } from './componentType';
-import { VueNode } from '@jeesite/core/utils/propTypes';
 import { RoleEnum } from '@jeesite/core/enums/roleEnum';
 import { ActionItem } from './tableAction';
 import { EditRecordRow } from '../components/editable';
@@ -228,6 +227,8 @@ export interface BasicTableProps<T = any> {
   isCanResizeParent?: boolean;
   // 是否可以自适应高度
   canResize?: boolean;
+  // 是否使用 CSS flex 计算表格高度：开启后关闭 JS 高度计算，关闭后关闭 CSS 全高样式
+  cssFullHeight?: boolean;
   // 自适应高度偏移， 计算结果-偏移量
   resizeHeightOffset?: number;
   // 主键名称

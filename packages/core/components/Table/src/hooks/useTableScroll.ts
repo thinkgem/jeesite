@@ -1,6 +1,7 @@
 import type { BasicTableProps, TableRowSelection, BasicColumn } from '../types/table';
-import { Ref, ComputedRef, ref } from 'vue';
-import { computed, unref, onBeforeUnmount, watch } from 'vue';
+import { Ref, ComputedRef, ref, nextTick } from 'vue';
+import { computed, inject, unref, onBeforeUnmount, watch } from 'vue';
+import { PageWrapperCssFullHeightKey } from '@jeesite/core/components/Page';
 import { getRefElement, getViewportOffset } from '@jeesite/core/utils/domUtils';
 import { isBoolean } from '@jeesite/core/utils/is';
 import { useWindowSizeFn } from '@jeesite/core/hooks/event/useWindowSizeFn';
@@ -18,6 +19,7 @@ export function useTableScroll(
   wrapRef: Ref<ElRef>,
   formRef: Ref<ComponentRef>,
 ) {
+  // JS 模式为表格高度；CSS 模式仅作为启用固定表头的 scroll.y 占位值，实际高度由 CSS 控制
   const tableHeightRef = ref<number | string | undefined>(167);
   const heightBoundaryRef = ref<HTMLElement | null>(null);
   let heightBoundarySize = '';
@@ -35,6 +37,34 @@ export function useTableScroll(
     return canResize && !(scroll || {}).y;
   });
 
+  // PageWrapper 的全高开关只作为边界变化信号，表格是否进入 CSS 模式由自身开关和边界决定
+  const pageWrapperCssFullHeightBoundary = inject(PageWrapperCssFullHeightKey, ref(true));
+  // 默认按 CSS 全高处理，挂载后根据表格是否位于稳定高度边界内自动判断
+  // （抽屉、弹窗、设计器等独立容器中的表格自动退回 JS 高度计算）
+  const inCssFullHeightContainer = ref(true);
+  function updateCssFullHeightContainer() {
+    const wrapEl = getRefElement(unref(wrapRef)) as HTMLElement | null;
+    if (!wrapEl) return;
+    // ListSelect 弹窗内的表格由弹窗 flex 布局撑满
+    if (wrapEl.closest('.jeesite-listselect')) {
+      inCssFullHeightContainer.value = true;
+      return;
+    }
+    const boundaryEl = wrapEl.closest('[data-jeesite-css-height-boundary]') as HTMLElement | null;
+    if (boundaryEl) {
+      const contentEl = wrapEl.closest('[data-jeesite-page-content]');
+      inCssFullHeightContainer.value = !contentEl || contentEl === boundaryEl;
+      return;
+    }
+    // 纯表格页面（无 PageWrapper）：表格直接位于路由内容区 > div 内
+    const parentEl = wrapEl.parentElement;
+    inCssFullHeightContainer.value = !!parentEl && parentEl.matches('.jeesite-layout-content > div');
+  }
+  const getCssFullHeight = computed(() => {
+    const { cssFullHeight } = unref(propsRef);
+    return !!cssFullHeight && unref(getCanResize) && unref(inCssFullHeightContainer);
+  });
+
   const tableScrollRef = ref();
   const { refY: tableScrollRefY } = useScroll(tableScrollRef);
 
@@ -49,6 +79,9 @@ export function useTableScroll(
 
     const tableEl = getRefElement(tableRef);
     if (!tableEl || !tableEl.isConnected) return;
+
+    // CSS 全高模式由 CSS flex 控制高度，不再执行 JS 高度计算
+    if (unref(getCssFullHeight)) return;
 
     const bodyEl = tableEl.querySelector('.ant-table-body') as HTMLElement;
     if (bodyEl) {
@@ -75,7 +108,7 @@ export function useTableScroll(
     document.body.scrollTop = document.documentElement.scrollTop = 0;
 
     // Table height from bottom height-custom offset
-    let paddingHeight = 9;
+    let paddingHeight = 4;
     if (tableEl.closest('.jeesite-layout-content')) {
       paddingHeight += 11;
     }
@@ -118,7 +151,6 @@ export function useTableScroll(
 
     // Table height
     let bottomIncludeBody = 0;
-    let titleIncluded = false;
     if (wrapEl && isCanResizeParent) {
       setHeightBoundary(wrapEl);
       const tablePadding = 12;
@@ -136,7 +168,6 @@ export function useTableScroll(
         paddingHeight = 0;
       }
       bottomIncludeBody = wrapHeight - formHeight - titleHeight - tablePadding - paginationMargin;
-      titleIncluded = true;
     } else {
       // 普通页面按 jeesite-layout-content 底边计算；弹窗、抽屉等独立滚动容器按最近的 scrollbar__wrap 计算
       const layoutContentEl = headEl.closest('.jeesite-layout-content') as HTMLElement | null;
@@ -185,33 +216,44 @@ export function useTableScroll(
 
     // Set empty data height
     if (!tableData || tableData.length === 0) {
-      const emptyDataEl = tableEl.querySelector('.ant-empty') as HTMLElement;
-      if (!emptyDataEl) return;
-
-      const contentEl = tableEl.querySelector('.ant-table-content') as HTMLElement;
-      const hasScrollBarX = contentEl ? contentEl.scrollWidth > contentEl.clientWidth : false;
-      const emptyOffset = (titleIncluded ? 0 : titleHeight) + (hasScrollBarX ? 10 : 0) + 55;
-      emptyDataEl.style.height = `${height - emptyOffset}px`;
-
-      const td = emptyDataEl.parentElement as HTMLElement;
-      if (!td.classList.contains('ant-table-expanded-row-fixed')) {
-        const fixedEl = document.createElement('div');
-        fixedEl.classList.add('ant-table-expanded-row-fixed');
-        fixedEl.style.width = `${tableEl.clientWidth - 16}px`;
-        fixedEl.style.position = 'sticky';
-        fixedEl.style.left = '0';
-        fixedEl.style.overflow = 'hidden';
-        td.replaceChild(fixedEl, emptyDataEl);
-        fixedEl.appendChild(emptyDataEl);
-      }
-
-      // 避免新版antdv-next切换页签后空数据的表格高度未自适应问题
-      setTimeout(() => {
-        const emptyDataEl = tableEl.querySelector('.ant-empty') as HTMLElement;
+      const applyEmptyHeight = () => {
+        const emptyDataEl = tableEl.querySelector('.ant-empty') as HTMLElement | null;
         if (!emptyDataEl) return;
 
-        emptyDataEl.style.height = `${height - emptyOffset}px`;
-      });
+        // 空数据时给占位节点套上固定容器，避免横向滚动时占位内容被拉伸
+        let fixedEl = emptyDataEl.parentElement as HTMLElement | null;
+        if (!fixedEl) return;
+        if (!fixedEl.classList.contains('ant-table-expanded-row-fixed')) {
+          const parentEl = fixedEl;
+          fixedEl = document.createElement('div');
+          fixedEl.classList.add('ant-table-expanded-row-fixed');
+          fixedEl.style.width = `${tableEl.clientWidth - 16}px`;
+          fixedEl.style.position = 'sticky';
+          fixedEl.style.left = '0';
+          fixedEl.style.overflow = 'hidden';
+          parentEl.replaceChild(fixedEl, emptyDataEl);
+          fixedEl.appendChild(emptyDataEl);
+        }
+        fixedEl.classList.add('jeesite-empty-fixed');
+
+        const contentEl = tableEl.querySelector('.ant-table-content') as HTMLElement | null;
+        // 横向滚动条会占用表体可视高度，需要从表体目标高度中扣除
+        const hasScrollBarX = contentEl ? contentEl.scrollWidth > contentEl.clientWidth : false;
+        const scrollBarHeight =
+          contentEl && hasScrollBarX ? Math.max(contentEl.offsetHeight - contentEl.clientHeight, 0) : 0;
+        const tbodyEl = tableEl.querySelector('.ant-table-tbody') as HTMLElement | null;
+        // 先量出占位节点自身高度为 0 时的固定占位高度，再倒推出所需内容高度
+        emptyDataEl.style.height = '0px';
+        const emptyOverhead = tbodyEl ? tbodyEl.getBoundingClientRect().height : 0;
+        const emptyHeight = Math.max(height - scrollBarHeight - emptyOverhead, 0);
+        // 高度写入固定容器变量，避免表格重渲染清空占位节点内联样式导致首次加载高度闪动
+        fixedEl.style.setProperty('--jeesite-empty-height', `${emptyHeight}px`);
+        emptyDataEl.style.removeProperty('height');
+      };
+      applyEmptyHeight();
+
+      // 避免新版antdv-next切换页签后空数据的表格高度未自适应问题
+      setTimeout(applyEmptyHeight);
     }
   }
 
@@ -228,6 +270,8 @@ export function useTableScroll(
   }
   // 已有待执行任务时合并本次变化；静默期内延迟到静默期结束后再计算，否则立即在下一帧计算
   function scheduleCalcTableHeight() {
+    // CSS 全高模式不调度 JS 高度计算
+    if (unref(getCssFullHeight)) return;
     if (heightTimerId || heightFrameId) return;
     const remaining = suppressResizeUntil - performance.now();
     if (remaining > 0) {
@@ -266,24 +310,64 @@ export function useTableScroll(
     scheduleCalcTableHeight();
   }
 
+  function clearTableHeightStyle() {
+    const tableEl = getRefElement(tableRef);
+    const bodyEl = tableEl?.querySelector('.ant-table-body') as HTMLElement | null;
+    if (bodyEl) {
+      bodyEl.style.height = '';
+    }
+  }
+
   watch(
-    () => [unref(getCanResize), unref(getDataSourceRef)?.length],
+    () => [unref(getCanResize), unref(getCssFullHeight), unref(getDataSourceRef)?.length],
     () => {
+      if (unref(getCssFullHeight)) {
+        clearTableHeightStyle();
+        return;
+      }
       scheduleCalcTableHeight();
     },
     { flush: 'post' },
   );
 
   const tableWidthRef = ref();
+  let lastWrapWidth = 0;
 
-  function calcTableWidth() {
+  function getTableWidth() {
     const tableEl = getRefElement(tableRef);
-    tableWidthRef.value = tableEl ? tableEl.offsetWidth - 50 || 600 : 600; // 默认宽度不小于，列中指定的宽度总合
+    return tableEl ? tableEl.offsetWidth : 0;
   }
 
-  useResizeObserver(wrapRef, useDebounceFn(calcTableWidth, 100));
+  function calcTableWidth() {
+    const width = getTableWidth();
+    tableWidthRef.value = width ? width - 50 || 600 : 600; // 默认宽度不小于，列中指定的宽度总合
+  }
+
+  const handleWrapResize = useDebounceFn(() => {
+    const width = getTableWidth();
+    // 高度变化由高度计算自身引起，只在宽度真正变化时重算，避免 ResizeObserver 循环
+    if (width === lastWrapWidth) {
+      return;
+    }
+    lastWrapWidth = width;
+    calcTableWidth();
+    // 宽度变化可能触发表格重渲染并清空空数据占位节点，需要重新计算高度恢复占位高度
+    scheduleCalcTableHeight();
+  }, 100);
+
+  useResizeObserver(wrapRef, handleWrapResize);
+
+  watch(
+    pageWrapperCssFullHeightBoundary,
+    () => {
+      updateCssFullHeightContainer();
+      nextTick(updateCssFullHeightContainer);
+    },
+    { flush: 'post' },
+  );
 
   onMountedOrActivated(() => {
+    updateCssFullHeightContainer();
     if (heightMounted) {
       // 页签重新激活时等一帧，让 KeepAlive 激活后的布局和表单宽度更新完成
       if (activationFrameId) {
@@ -297,6 +381,7 @@ export function useTableScroll(
       heightMounted = true;
       scheduleCalcTableHeight();
     }
+    lastWrapWidth = getTableWidth();
     calcTableWidth();
   });
 
@@ -338,5 +423,5 @@ export function useTableScroll(
     };
   });
 
-  return { getScrollRef, redoHeight };
+  return { getScrollRef, redoHeight, getCssFullHeight };
 }

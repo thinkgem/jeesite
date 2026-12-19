@@ -4,7 +4,13 @@
  * @author Vben、ThinkGem
 -->
 <template>
-  <div ref="wrapRef" :class="getWrapperClass">
+  <div
+    ref="wrapRef"
+    :class="getWrapperClass"
+    :style="getWrapperStyle"
+    data-jeesite-height-boundary="table"
+    :data-jeesite-height="tableBoundaryHeight || undefined"
+  >
     <TableHeader v-bind="getHeaderProps" :showSelectionBar="false">
       <template v-if="$slots.tableTitle" #tableTitle>
         <slot name="tableTitle"></slot>
@@ -88,7 +94,7 @@
   import type { BasicTableProps, TableActionType, SizeType, ColumnChangeParam } from './types/table';
   import type { TableRecordable } from '@jeesite/types/record';
 
-  import { ref, computed, unref, toRaw, inject, watch, watchEffect, useSlots, shallowRef } from 'vue';
+  import { ref, computed, unref, toRaw, inject, watch, watchEffect, useSlots, shallowRef, nextTick } from 'vue';
   import { Table, Form } from 'antdv-next';
   import { BasicForm, useForm } from '@jeesite/core/components/Form';
   import { PageWrapperFixedHeightKey } from '@jeesite/core/components/Page';
@@ -117,6 +123,7 @@
   import { useTableForm } from './hooks/useTableForm';
 
   import { omit } from 'lodash-es';
+  import { useResizeObserver } from '@vueuse/core';
   import { basicProps } from './props';
   import { isFunction, isArray, isString } from '@jeesite/core/utils/is';
   import { warn } from '@jeesite/core/utils/log';
@@ -267,7 +274,7 @@
     onResizeColumn && isFunction(onResizeColumn) && onResizeColumn(width, column, columnKey);
   }
 
-  const { getScrollRef, redoHeight } = useTableScroll(
+  const { getScrollRef, redoHeight, getCssFullHeight } = useTableScroll(
     getProps,
     tableRef,
     getColumnsRef,
@@ -275,6 +282,41 @@
     getDataSourceRef,
     wrapRef,
     formRef,
+  );
+
+  // 表格自身发布最终高度，供 PageWrapper 同步侧栏高度，不暴露内部 DOM 样式控制权
+  const tableBoundaryHeight = ref(0);
+  const syncedTableBodies = new WeakSet<HTMLElement>();
+  function syncTableHeaderScroll() {
+    const el = unref(wrapRef) as HTMLElement | null;
+    const bodyEl = el?.querySelector('.ant-table-body') as HTMLElement | null;
+    const headerEl = el?.querySelector('.ant-table-header') as HTMLElement | null;
+    if (!bodyEl || !headerEl || syncedTableBodies.has(bodyEl)) return;
+    syncedTableBodies.add(bodyEl);
+    bodyEl.addEventListener(
+      'scroll',
+      () => {
+        headerEl.scrollLeft = bodyEl.scrollLeft;
+      },
+      { passive: true },
+    );
+  }
+  watchEffect(() => {
+    unref(getDataSourceRef)?.length;
+    nextTick(syncTableHeaderScroll);
+  });
+  useResizeObserver(wrapRef, () => {
+    const el = unref(wrapRef) as HTMLElement | null;
+    tableBoundaryHeight.value = el?.offsetHeight || 0;
+    syncTableHeaderScroll();
+  });
+  watch(
+    tableBoundaryHeight,
+    (height) => {
+      const el = unref(wrapRef) as HTMLElement | null;
+      el?.dispatchEvent(new CustomEvent('jeesite-table-height-change', { detail: height, bubbles: true }));
+    },
+    { flush: 'post' },
   );
 
   const { scrollTo } = useTableScrollTo(tableRef, getDataSourceRef);
@@ -364,8 +406,27 @@
     };
   });
 
+  const getWrapperStyle = computed(() => {
+    const { minHeight, maxHeight } = unref(getProps);
+    const style: Recordable = {};
+    // CSS 全高模式下才需要最小/最大高度变量，JS 模式保持原样
+    if (!unref(getCssFullHeight)) {
+      return style;
+    }
+    if (minHeight) {
+      style['--jeesite-table-min-height'] = `${minHeight}px`;
+    }
+    if (maxHeight) {
+      style['--jeesite-table-max-height'] = `${maxHeight}px`;
+    }
+    return style;
+  });
+
   const getWrapperClass = computed(() => {
     const values = unref(getProps);
+    const resizable = !!values.canResize && !(values.scroll || {}).y;
+    // 表格位于 CSS 全高布局容器内且开关开启时启用 CSS 全高，否则走 JS 高度计算
+    const cssFullHeight = unref(getCssFullHeight);
     return [
       'jeesite-basic-table',
       attrs.class,
@@ -373,6 +434,9 @@
         ['jeesite-basic-table-header-hidden']: getHeaderProps.value.class === 'hidden',
         ['jeesite-basic-table-form-container']: values.useSearchForm,
         ['jeesite-basic-table--inset']: values.inset,
+        ['jeesite-basic-table--resize']: resizable,
+        ['jeesite-basic-table--css-full-height']: cssFullHeight,
+        ['jeesite-basic-table--pagination']: cssFullHeight && unref(getPaginationInfo) !== false,
       },
     ];
   });
@@ -495,6 +559,146 @@
   defineExpose(tableAction);
 </script>
 <style lang="less">
+  // CSS 全高表格所在的高度边界向下传递高度，表格自身负责撑满
+  .jeesite-layout-content:has(> div > .jeesite-basic-table--css-full-height),
+  [data-jeesite-css-height-boundary]:has(> .jeesite-basic-table--css-full-height),
+  [data-jeesite-css-height-boundary]:has(> div > .jeesite-basic-table--css-full-height),
+  [data-jeesite-css-height-boundary] .ant-layout-content:has(> div > .jeesite-basic-table--css-full-height),
+  [data-jeesite-css-height-boundary] .sidebar-content:has(> .jeesite-basic-table--css-full-height) {
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+
+    > .jeesite-basic-table--css-full-height {
+      flex: 1 0 auto;
+    }
+
+    > div:has(> .jeesite-basic-table--css-full-height) {
+      display: flex;
+      flex-direction: column;
+      flex: 1 1 0;
+      min-height: 0;
+
+      > .jeesite-basic-table--css-full-height {
+        flex: 1 0 auto;
+      }
+    }
+  }
+
+  // CSS 全高开关开启时由表格自身 CSS flex 撑满可用空间，不依赖外层组件结构
+  .jeesite-basic-table.jeesite-basic-table--css-full-height {
+    display: flex;
+    flex-direction: column;
+
+    > .ant-table-wrapper {
+      flex: 1 1 0;
+      display: flex;
+      flex-direction: column;
+
+      > .ant-spin,
+      > .ant-spin-nested-loading {
+        flex: 1 1 0;
+        display: flex;
+        flex-direction: column;
+      }
+
+      .ant-spin-nested-loading > .ant-spin-container,
+      > .ant-spin > .ant-spin-container {
+        flex: 1 1 0;
+        display: flex;
+        flex-direction: column;
+      }
+
+      .ant-table {
+        flex: 1 1 0;
+        display: flex;
+        flex-direction: column;
+      }
+
+      .ant-table-container {
+        flex: 1 1 0;
+        display: flex;
+        flex-direction: column;
+      }
+
+      .ant-table-header {
+        flex: 0 0 auto;
+      }
+
+      .ant-table-body {
+        flex: 1 1 0;
+        min-height: var(--jeesite-table-min-height, 0px);
+        max-height: var(--jeesite-table-max-height, none) !important;
+        overflow-y: auto !important;
+      }
+
+      .ant-table-content {
+        flex: 1 1 0;
+        min-height: var(--jeesite-table-min-height, 0px);
+        max-height: var(--jeesite-table-max-height, none);
+        overflow: auto;
+      }
+
+      .ant-table-content > table {
+        height: 100%;
+      }
+
+      .ant-table-content > table > tbody {
+        height: 100%;
+      }
+
+      .ant-table-placeholder > td {
+        height: 100%;
+      }
+
+      .ant-table-placeholder .ant-empty {
+        height: 100%;
+        width: 100%;
+        margin: 0;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+      }
+
+      // 空数据占位在 JS 处理前后保持相同高度和居中位置
+      .ant-table-placeholder > td > .ant-table-expanded-row-fixed {
+        height: 100%;
+        margin: 0 !important;
+        padding: 0 !important;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+
+        > .ant-empty {
+          flex: 1 1 0;
+          width: 100%;
+          height: 100%;
+          margin: 0;
+          display: flex;
+          flex-direction: column;
+          align-items: center;
+          justify-content: center;
+        }
+      }
+
+      .ant-pagination.ant-table-pagination {
+        flex: 0 0 auto;
+        display: flex !important;
+      }
+    }
+
+    // 分页尚未渲染时先预留分页高度，分页渲染后由分页自身占位，避免表格高度跳动
+    &.jeesite-basic-table--pagination > .ant-table-wrapper::after {
+      content: '';
+      flex: 0 0 34px;
+    }
+
+    &.jeesite-basic-table--pagination > .ant-table-wrapper:has(.ant-pagination)::after {
+      content: none;
+    }
+  }
+
   .jeesite-basic-table {
     max-width: 100%;
     background-color: @component-background;
@@ -509,6 +713,11 @@
       padding: 0 6px 6px;
       background-color: @component-background;
       border-radius: 10px;
+
+      // 空数据占位高度写入固定容器变量，避免表格重渲染清空内联样式导致首次加载高度闪动
+      .ant-table-expanded-row-fixed.jeesite-empty-fixed > .ant-empty {
+        height: var(--jeesite-empty-height, auto);
+      }
 
       // 修复：未启用 sticky 时 --columns-count 未定义，拖拽代理线的层级（默认 4）
       // 会低于锁定列的层级（calc(var(--z-offset-reverse) + 2)，随列数增大），导致拖到锁定列上时看不见

@@ -27,7 +27,14 @@
         <slot v-else name="headerContent"></slot>
       </div>
     </div>
-    <div :class="getContentClass" :style="getContentStyle" ref="contentRef">
+    <div
+      :class="getContentClass"
+      :style="getContentStyle"
+      ref="contentRef"
+      data-jeesite-page-content="true"
+      :data-jeesite-css-height-boundary="useCssFullHeight ? 'true' : null"
+      @jeesite-table-height-change="handleTableHeightChange"
+    >
       <Layout v-if="sidebar || sidebarRight" :style="getSidebarContentStyle">
         <LayoutSider
           v-if="sidebar && !isMobileDrawer"
@@ -137,6 +144,7 @@
     ref,
     unref,
     shallowRef,
+    nextTick,
   } from 'vue';
   import { useDebounceFn } from '@vueuse/core';
   import PageFooter from './PageFooter.vue';
@@ -147,7 +155,7 @@
   import { Layout, LayoutSider, LayoutContent, Drawer } from 'antdv-next';
   import { useContentHeight } from '@jeesite/core/hooks/web/useContentHeight';
   import { useAppInject } from '@jeesite/core/hooks/web/useAppInject';
-  import { PageWrapperFixedHeightKey, PageWrapperMobileDrawerKey } from '..';
+  import { PageWrapperCssFullHeightKey, PageWrapperFixedHeightKey, PageWrapperMobileDrawerKey } from '..';
   import { Icon } from '@jeesite/core/components/Icon';
   import { Resizer } from '@jeesite/core/components/Resizer';
 
@@ -165,9 +173,8 @@
     },
     contentBackground: propTypes.bool.def(true),
     contentFullHeight: propTypes.bool,
-    // 高度完全交给 CSS（flex 自适应），不做 JS 高度计算：
-    // 用于需要「首帧就是最终高度」的页面，避免 JS 计算完成前后内容位置跳动
-    cssFullHeight: propTypes.bool.def(false),
+    // 高度交给 CSS（flex 自适应），不做 JS 高度计算：
+    cssFullHeight: propTypes.bool.def(true),
     contentMinHeight: propTypes.number.def(300),
     contentMinWidth: propTypes.number.def(300), // 防止侧边栏拖拽过大，导致内容宽度过小
     contentClass: propTypes.string,
@@ -204,12 +211,15 @@
 
   const collapsedRight = ref<boolean>(false);
   const sidebarRight = computed(() => props.sidebarRight || !!slots.sidebarRight);
+  // CSS 全高开关：开启后关闭 JS 高度计算；关闭后恢复 JS 高度计算与旧布局
+  const useCssFullHeight = computed(() => props.cssFullHeight);
   const offsetXMovedRight = ref(0);
 
   provide(
     PageWrapperFixedHeightKey,
     computed(() => props.fixedHeight),
   );
+  provide(PageWrapperCssFullHeightKey, useCssFullHeight);
 
   // 小窗口下侧栏以抽屉方式展现：PageWrapper 嵌套时，只有最外层有侧栏的使用抽屉，
   // 内层（含祖先已占用抽屉的）保持原有的内联侧栏方式，避免多层抽屉叠加
@@ -221,7 +231,8 @@
   );
 
   const getIsContentFullHeight = computed(() => {
-    return props.contentFullHeight || sidebar.value || sidebarRight.value;
+    // CSS 全高模式下关闭 useContentHeight 的 JS 高度计算
+    return !useCssFullHeight.value && (props.contentFullHeight || sidebar.value || sidebarRight.value);
   });
 
   const getUpwardSpace = computed(() => props.upwardSpace);
@@ -239,7 +250,7 @@
       'jeesite-page-wrapper',
       {
         ['jeesite-page-wrapper--dense']: props.dense || sidebar.value || sidebarRight.value,
-        ['jeesite-page-wrapper--css-full-height']: props.cssFullHeight,
+        ['jeesite-page-wrapper--css-full-height']: useCssFullHeight.value,
       },
       attrs.class ?? {},
     ];
@@ -261,7 +272,7 @@
   const getContentStyle = computed((): CSSProperties => {
     const { contentFullHeight, contentMinHeight, contentStyle, fixedHeight } = props;
     // cssFullHeight：高度由 CSS flex 决定，不设 minHeight，避免首帧与计算后的高度差造成内容位置跳动
-    if (props.cssFullHeight) {
+    if (useCssFullHeight.value) {
       return { ...contentStyle, marginBottom: 0 };
     }
     const h = (unref(contentHeight) || 800) - (!(sidebar.value || sidebarRight.value) ? -13 : 0);
@@ -286,9 +297,16 @@
   });
 
   const sidebarContentHeight = ref(0);
+  const contentTinyOverflow = ref(false);
+  // 表格最终高度由 BasicTable 自身发布，PageWrapper 只读取用于侧栏高度同步
+  const mainTableHeight = ref(0);
+  function handleTableHeightChange(event: Event) {
+    const height = Number((event as CustomEvent).detail) || 0;
+    if (Math.abs(mainTableHeight.value - height) < 2) return;
+    mainTableHeight.value = height;
+    calcSidebarContentHeight();
+  }
   const getSidebarContentStyle = computed((): CSSProperties => {
-    // cssFullHeight 由 CSS 撑满，不用 JS 计算的高度，避免出现两套高度
-    if (props.cssFullHeight) return {};
     if (sidebarContentHeight.value <= 0) return {};
     return {
       height: `${sidebarContentHeight.value}px`,
@@ -298,32 +316,32 @@
 
   // 自适应侧边栏高度 by think gem
   function calcSidebarContentHeight() {
-    // cssFullHeight 页面不参与 JS 高度计算
-    if (props.cssFullHeight) return;
-    const { contentFullHeight, contentMinHeight } = props;
-    if (contentFullHeight && contentHeight.value) {
-      const height = contentHeight.value - 4;
-      sidebarContentHeight.value = height < contentMinHeight ? contentMinHeight : height;
-      return;
-    }
-    let height = 0;
-    const el = unref(contentRef) as any;
+    const { contentMinHeight } = props;
+    const el = unref(contentRef) as HTMLElement | null;
     if (!el || el.clientHeight <= 0) return;
-    const table = el.querySelector('.jeesite-basic-table');
-    if (table) {
-      height = table.clientHeight;
+    // 仅消除 1px 小数取整造成的伪溢出，真实溢出仍保留滚动条
+    const tinyOverflow = el.scrollHeight - el.clientHeight <= 1;
+    if (contentTinyOverflow.value !== tinyOverflow) contentTinyOverflow.value = tinyOverflow;
+    let tableHeight = mainTableHeight.value;
+    if (!tableHeight) {
+      const table = el.querySelector('[data-jeesite-height-boundary="table"]') as HTMLElement | null;
+      tableHeight = table?.offsetHeight || Number(table?.dataset?.jeesiteHeight || 0) || 0;
     }
-    if (height <= 0) {
-      const content = el.querySelector('.ant-layout-content');
-      if (content && content.children && content.children.length > 0) {
-        height = content.children[0].clientHeight;
-      }
+    let contentChildHeight = 0;
+    const content = el.querySelector('.ant-layout-content');
+    if (content?.children?.length) {
+      contentChildHeight = (content.children[0] as HTMLElement).clientHeight;
     }
-    const mainContentHeight = contentHeight.value || 0;
-    if (height < mainContentHeight) {
-      height = mainContentHeight - 4;
+    // 表格高度优先，避免侧栏样式反向撑高内容列的包装层
+    let height = tableHeight || contentChildHeight;
+    const shellHeight = useCssFullHeight.value ? el.clientHeight : contentHeight.value || el.clientHeight;
+    if (height < shellHeight) {
+      height = shellHeight - 4;
     }
-    // console.log('calcSidebarContentHeight', height);
+    if (height < contentMinHeight) {
+      height = contentMinHeight;
+    }
+    if (Math.abs(sidebarContentHeight.value - height) < 2) return;
     sidebarContentHeight.value = height;
   }
 
@@ -333,6 +351,13 @@
     });
   });
   onUpdated(useDebounceFn(calcSidebarContentHeight, 300));
+  watch(
+    [useCssFullHeight, contentHeight],
+    () => {
+      nextTick(calcSidebarContentHeight);
+    },
+    { flush: 'post' },
+  );
 
   const getContentClass = computed(() => {
     const { contentBackground, contentClass } = props;
@@ -341,6 +366,7 @@
       contentClass,
       {
         ['jeesite-page-wrapper-content-bg']: contentBackground && !(sidebar.value || sidebarRight.value),
+        ['jeesite-page-wrapper-content--tiny-overflow']: contentTinyOverflow.value,
       },
     ];
   });
@@ -509,16 +535,40 @@
         flex: 1 1 auto;
         height: auto;
         min-height: 0;
+
+        &.jeesite-page-wrapper-content--tiny-overflow {
+          overflow-y: hidden;
+        }
       }
 
-      // 侧栏容器与内容列一起撑满内容区
+      // 侧栏容器与内容列一起撑满内容区；内容高度由组件自身控制
       .jeesite-page-wrapper-content > .ant-layout {
-        height: 100%;
-        min-height: 0;
+        height: auto;
+        min-height: 100%;
+        align-items: stretch;
       }
 
       .jeesite-page-wrapper-content > .ant-layout > .ant-layout-content {
+        display: flex;
+        flex-direction: column;
+        min-width: 0;
         min-height: 0;
+      }
+
+      // 侧栏内容绝对定位撑满侧栏，不参与撑高布局行，保证侧栏高度始终跟随表格底部
+      .jeesite-page-wrapper-content > .ant-layout > .sidebar {
+        position: relative;
+
+        > .ant-layout-sider-children {
+          height: 100%;
+        }
+
+        .sidebar-content {
+          position: absolute;
+          inset: 0;
+          height: auto;
+          min-height: 0;
+        }
       }
     }
 
@@ -530,6 +580,12 @@
         transition: none;
         //min-height: 400px;
 
+        // 侧栏展开、收起时去掉菜单自带的宽度动画，避免拖动后 menus 缓慢过渡
+        .ant-menu,
+        .ant-menu * {
+          transition: none !important;
+        }
+
         &-content {
           // margin: 15px 0 0 15px;
           // margin-right: 15px;
@@ -537,6 +593,11 @@
           height: 100%;
           overflow: hidden;
           border-radius: 10px;
+
+          // 滚动内容宽度不超过侧栏内容区，避免菜单默认宽度产生多余的水平滚动条
+          .scrollbar__view > * {
+            max-width: 100%;
+          }
 
           .jeesite-basic-tree {
             //&.h-full {

@@ -9,7 +9,6 @@
     v-bind="$attrs"
     wrapClassName="jeesite-listselect"
     :title="props.config?.modalProps?.title || t('数据选择')"
-    :canFullscreen="false"
     @register="registerModal"
     @ok="handleSubmit"
     width="90%"
@@ -32,8 +31,8 @@
         />
       </template>
     </template>
-    <ARow>
-      <ACol :span="4" v-if="props.config.treeProps" :style="getTreeStyle">
+    <ARow class="jeesite-listselect-row">
+      <ACol :span="4" v-if="props.config.treeProps" class="jeesite-listselect-tree-col">
         <BasicTree
           :title="props.config.treeProps.title"
           :search="true"
@@ -45,23 +44,17 @@
           @select="handleTreeSelect"
         />
       </ACol>
-      <ACol :span="props.config.treeProps ? 17 : 18" class="overflow-hidden">
+      <ACol :span="props.config.treeProps ? 17 : 18" class="jeesite-listselect-table-col overflow-hidden">
         <BasicTable
           @register="registerTable"
           @row-db-click="rowDbClick"
           :canResize="true"
-          :minHeight="tableHeight"
-          :maxHeight="tableHeight"
           class="jeesite-listselect-table"
         />
       </ACol>
-      <ACol :span="props.config.treeProps ? 3 : 6" class="pl-3 pt-3">
+      <ACol :span="props.config.treeProps ? 3 : 6" class="jeesite-listselect-tags-col pl-3 pt-3 flex flex-col">
         {{ t('common.selectedItems', [selectList.length]) }}：
-        <div
-          class="jeesite-listselect-tags mt-2"
-          v-if="selectList && selectList.length > 0"
-          :style="`height:${treeHeight}px`"
-        >
+        <div class="jeesite-listselect-tags mt-2 flex-1 min-h-0" v-if="selectList && selectList.length > 0">
           <Tag
             v-for="(item, index) in selectList"
             :key="item[props.config.itemCode]"
@@ -85,15 +78,13 @@
   </BasicModal>
 </template>
 <script lang="ts" setup>
-  import { defineComponent, ref, CSSProperties, computed, shallowRef } from 'vue';
+  import { defineComponent, ref, shallowRef } from 'vue';
   import { Row, Col, Tag } from 'antdv-next';
   import { useI18n } from '@jeesite/core/hooks/web/useI18n';
   import { BasicTree } from '@jeesite/core/components/Tree';
   import { Icon } from '@jeesite/core/components/Icon';
   import { BasicModal, useModal, useModalInner } from '@jeesite/core/components/Modal';
   import { BasicTable, useTable, BasicTableProps, TableRowSelection } from '@jeesite/core/components/Table';
-  import { useWindowSizeFn } from '@jeesite/core/hooks/event/useWindowSizeFn';
-  import { onMountedOrActivated } from '@jeesite/core/hooks/core/onMountedOrActivated';
   import { dynamicImport } from '@jeesite/core/router/helper/routeHelper';
   import { createAsyncComponent } from '@jeesite/core/utils/factory/createAsyncComponent';
 
@@ -108,23 +99,6 @@
   });
 
   const emit = defineEmits(['select', 'register']);
-
-  const treeHeight = ref(400);
-  const tableHeight = ref(400);
-  const getTreeStyle = computed((): CSSProperties => {
-    return {
-      height: `${treeHeight.value}px`,
-      minHeight: `${treeHeight.value}px`,
-    };
-  });
-  function calcTreeHeight() {
-    let height = document.documentElement.clientHeight;
-    let padding = 280;
-    treeHeight.value = height - padding;
-    tableHeight.value = height - padding - 90;
-  }
-  useWindowSizeFn(calcTreeHeight, 280);
-  onMountedOrActivated(calcTreeHeight);
 
   const selectList = ref<Recordable[]>([]);
 
@@ -153,7 +127,6 @@
     useSearchForm: true,
     immediate: false,
     canResize: true,
-    resizeHeightOffset: 60,
     rowSelection,
     clearSelectedOnReload: false,
     ...props.config?.tableProps,
@@ -243,12 +216,96 @@
 </script>
 <style lang="less">
   .jeesite-listselect {
+    &:not(.fullscreen-modal) {
+      .ant-modal:not([data-resized='true']) {
+        height: calc(100% - 32px);
+      }
+    }
+
+    .ant-modal-container {
+      display: flex;
+      flex-direction: column;
+      height: 100%;
+      min-height: 0;
+
+      .ant-modal-body {
+        flex: 1;
+        min-height: 0;
+
+        > .scrollbar,
+        > .scrollbar > .scrollbar__wrap {
+          height: 100%;
+        }
+
+        > .scrollbar > .scrollbar__wrap > .scrollbar__view {
+          display: flex;
+          flex-direction: column;
+          height: 100%;
+          min-height: 0;
+          margin: 0;
+          padding: 12px 15px 1px;
+          box-sizing: border-box;
+        }
+
+        .spinDiv {
+          flex: 1 1 0;
+          display: flex;
+          flex-direction: column;
+          height: auto !important;
+          max-height: none !important;
+          min-height: 0 !important;
+        }
+      }
+    }
+
+    &-row {
+      flex: 1 1 0;
+      min-height: 0;
+      align-items: stretch;
+    }
+
+    &-table-col {
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
+      min-height: 0;
+    }
+
+    &-tree-col {
+      position: relative;
+      min-width: 0;
+    }
+
+    &-tags-col {
+      min-height: 0;
+      overflow: hidden;
+    }
+
+    .jeesite-basic-tree {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+
+      > .scroll-container {
+        flex: 1;
+        min-height: 0;
+        height: auto;
+      }
+    }
+
     .jeesite-basic-tree-header {
       padding: 2px 0 4px;
       border: 0;
     }
 
+    .jeesite-basic-table .ant-table-wrapper {
+      padding-bottom: 0;
+    }
+
     &-table {
+      flex: 1 0 auto;
+
       .ant-table-wrapper {
         .ant-table {
           td {
@@ -259,7 +316,10 @@
     }
 
     &-tags {
-      overflow: auto;
+      flex: 1 1 0;
+      min-height: 0;
+      overflow-x: hidden;
+      overflow-y: auto;
 
       .ant-tag {
         margin: 4px 0 0;
