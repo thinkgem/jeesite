@@ -6,7 +6,7 @@
 import type { BuildOptions } from 'vite';
 
 // 现代浏览器支持列表 https://cn.vitejs.dev/config/build-options.html#build-target
-export const viteTarget = ['chrome107', 'edge107', 'firefox104', 'safari16'];
+export const viteTarget = ['chrome111', 'edge111', 'firefox114', 'safari16.4'];
 // 低版本浏览器支持列表，VITE_LEGACY 参数开启时有效 https://www.npmjs.com/package/@vitejs/plugin-legacy
 export const legacyTargets = ['chrome>=87', 'edge>=88', 'firefox>=78', 'safari>=14'];
 
@@ -32,33 +32,24 @@ export function createBuildOptions(viteEnv: ViteEnv): BuildOptions {
           groups: [
             {
               name: 'vue',
-              test: /node_modules[\\/](vue|vue-router|@vue|vue-demi|pinia)[\\/]/,
-              priority: 900,
+              test: /node_modules[\\/](vue|vue-router|@vue|vue-demi|pinia|lodash-es|dayjs|axios|qs|path-to-regexp)[\\/]/,
+              priority: 800,
             },
             {
               name: 'ant',
               test: /node_modules[\\/](antdv-next|@antdv-next|@ant-design)[\\/]/,
-              priority: 800,
-            },
-            {
-              name: 'utils',
-              test: /node_modules[\\/](lodash-es|dayjs|axios|qs|path-to-regexp)[\\/]/,
               priority: 700,
             },
             {
-              name: 'layouts',
-              test: /layouts[\\/](default|iframe|page|views[\\/](desktop|lock|login))[\\/]/,
+              name: 'login',
+              test: /layouts[\\/]views[\\/]login[\\/](Login|useLogin)|components[\\/]ValidCode[\\/]/,
               priority: 600,
             },
             {
-              name: 'monaco-editor',
-              test: /node_modules[\\/]monaco-editor[\\/]/,
-              priority: 400,
-            },
-            {
-              name: 'markdown',
-              test: /node_modules[\\/](markdown-it|@traptitech|markdown-it-link-attributes|highlight\.js|katex)[\\/]/,
-              priority: 500,
+              name: 'initial',
+              tags: ['$initial'],
+              priority: 100,
+              includeDependenciesRecursively: false,
             },
           ],
         },
