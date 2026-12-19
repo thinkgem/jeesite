@@ -426,7 +426,7 @@
           //border-radius: 4px;
 
           &:first-child {
-            margin-left: 15px;
+            margin-left: 5px;
           }
 
           &.ant-btn-link {
