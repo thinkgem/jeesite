@@ -4,7 +4,7 @@
  * @author ThinkGem
 -->
 <template>
-  <div class="jeesite-state-server m-0">
+  <div class="jeesite-state-server">
     <!-- CPU / 内存 / 堆非堆 -->
     <Row :gutter="[5, 5]">
       <Col :xs="24" :sm="24" :md="8">
@@ -181,7 +181,7 @@
     </Card>
 
     <!-- 磁盘状态 -->
-    <Card variant="borderless" class="mt-1" :loading="infoLoading">
+    <Card variant="borderless" class="my-1" :loading="infoLoading">
       <template #title>
         <Icon icon="icon-drawer" class="pr-1 text-primary" />
         <span>{{ t('磁盘状态') }}</span>
