@@ -5,7 +5,7 @@
 -->
 <template>
   <div class="jeesite-ai-chat-main h-full rounded-2 flex flex-col overflow-hidden pt-2">
-    <div v-if="!chat.hasMessages" class="flex-1 min-h-0 overflow-y-auto text-center">
+    <div v-if="!chat.hasMessages && !chat.messageLoading" class="flex-1 min-h-0 overflow-y-auto text-center">
       <div class="flex min-h-full items-center justify-center">
         <div class="overflow-hidden max-w-600px mx-auto px-3 py-4">
           <div class="text-xl c-gray-5 mx-10 leading-relaxed">
@@ -55,7 +55,7 @@
         <slot name="footer"></slot>
       </template>
     </ChatMessage>
-    <div :class="[chat.compact ? 'px-2' : 'px-14', 'mb-2 w-full mt-3 shrink-0']">
+    <div :class="[chat.compact ? 'px-2' : 'px-14', 'mb-1 w-full mt-3 shrink-0']">
       <div class="jeesite-ai-chat-input rounded-2 p-2 bg-white text-[15px] leading-7">
         <!-- 已上传图片预览，支持 Ctrl+V 粘贴上传 -->
         <div v-if="chat.uploadFileList.length > 0" class="flex flex-wrap items-center gap-2 mb-2">
