@@ -11,7 +11,7 @@
         <Icon icon="i-ant-design:plus-outlined" /> {{ t('新建对话') }}
       </Button>
     </div>
-    <ScrollContainer ref="scrollContainerRef" class="jeesite-ai-chat p-2 bg-white rounded-2 flex-1 min-h-0 mb-2">
+    <ScrollContainer ref="scrollContainerRef" class="jeesite-ai-chat p-2 bg-white rounded-2 flex-1 min-h-0">
       <Menu class="jeesite-ai-chat-menu" v-model:selectedKeys="chat.conversationIds" :disabled="chat.loading">
         <template v-for="(item, index) in chat.chatList" :key="item.id">
           <MenuItem @click="handleSelect(item)">
@@ -56,7 +56,6 @@
         </template>
       </Menu>
       <div v-if="chat.chatListLoading" class="py-2 c-gray-4 text-xs text-center">{{ t('加载中...') }}</div>
-      <div class="h-10"></div>
     </ScrollContainer>
   </div>
 </template>
@@ -127,12 +126,9 @@
   .jeesite-ai-chat {
     &-menu.ant-menu.ant-menu-light {
       border-right: 0 !important;
-      padding: 2px !important;
-      margin-right: -8px !important;
 
       .ant-menu-item {
         height: 34px;
-        margin: 2px 0 !important;
         padding-right: 8px;
         color: #333 !important;
         font-size: 14px;
