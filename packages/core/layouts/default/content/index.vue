@@ -19,7 +19,7 @@
     position: relative;
     flex: 1 1 auto;
     min-height: 0;
-    padding: 5px 6px 0 6px;
+    padding: 5px 6px;
     background-color: @content-bg;
 
     // 阻止页卡底部外边距向外折叠逃逸
