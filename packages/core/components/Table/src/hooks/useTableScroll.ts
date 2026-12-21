@@ -2,7 +2,7 @@ import type { BasicTableProps, TableRowSelection, BasicColumn } from '../types/t
 import { Ref, ComputedRef, ref, nextTick } from 'vue';
 import { computed, inject, unref, onBeforeUnmount, watch } from 'vue';
 import { PageWrapperCssFullHeightKey } from '@jeesite/core/components/Page';
-import { getRefElement, getViewportOffset } from '@jeesite/core/utils/domUtils';
+import { getRefElement, getViewportOffset, isCssFullHeightSelectorSupported } from '@jeesite/core/utils/domUtils';
 import { isBoolean } from '@jeesite/core/utils/is';
 import { useWindowSizeFn } from '@jeesite/core/hooks/event/useWindowSizeFn';
 import { useModalContext } from '@jeesite/core/components/Modal';
@@ -52,7 +52,7 @@ export function useTableScroll(
     }
     const boundaryEl = wrapEl.closest('[data-jeesite-css-height-boundary]') as HTMLElement | null;
     if (boundaryEl) {
-      const contentEl = wrapEl.closest('[data-jeesite-page-content]');
+      const contentEl = wrapEl.closest('.jeesite-page-wrapper-content');
       inCssFullHeightContainer.value = !contentEl || contentEl === boundaryEl;
       return;
     }
@@ -62,7 +62,9 @@ export function useTableScroll(
   }
   const getCssFullHeight = computed(() => {
     const { cssFullHeight } = unref(propsRef);
-    return !!cssFullHeight && unref(getCanResize) && unref(inCssFullHeightContainer);
+    return (
+      !!cssFullHeight && isCssFullHeightSelectorSupported() && unref(getCanResize) && unref(inCssFullHeightContainer)
+    );
   });
 
   const tableScrollRef = ref();
@@ -386,10 +388,7 @@ export function useTableScroll(
   });
 
   useWindowSizeFn(() => {
-    // 有有效边界元素时由其自身的 ResizeObserver 负责重算，这里只做无边界元素时的兜底
-    if (heightBoundaryRef.value?.isConnected) {
-      return;
-    }
+    // 窗口变化时统一重算，边界元素的 ResizeObserver 在浏览器缩放等场景可能不触发
     scheduleCalcTableHeight();
     calcTableWidth();
   }, 200);

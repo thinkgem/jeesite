@@ -191,3 +191,26 @@ export function useRafThrottle<T extends FunctionArgs>(fn: T): T {
     });
   };
 }
+
+let cssFullHeightSelectorSupported = false;
+let cssFullHeightSelectorChecked = false;
+
+/**
+ * 判断浏览器是否支持 CSS 全高链路依赖的 :has()/:is() 选择器，不支持时退回 JS 高度计算。
+ */
+export function isCssFullHeightSelectorSupported(): boolean {
+  // return false;
+  if (typeof document === 'undefined') return true;
+  if (cssFullHeightSelectorChecked) return cssFullHeightSelectorSupported;
+  try {
+    cssFullHeightSelectorSupported =
+      typeof CSS !== 'undefined' &&
+      typeof CSS.supports === 'function' &&
+      CSS.supports('selector(:has(*))') &&
+      CSS.supports('selector(:is(*))');
+  } catch {
+    cssFullHeightSelectorSupported = false;
+  }
+  cssFullHeightSelectorChecked = true;
+  return cssFullHeightSelectorSupported;
+}

@@ -28,6 +28,15 @@
         </div>
       </div>
     </div>
+    <div
+      v-else-if="chat.messageLoading && !chat.hasMessages"
+      class="jeesite-ai-chat-loading flex-1 min-h-0 flex items-center justify-center"
+    >
+      <div class="rounded-2 px-6 py-4 flex items-center gap-2 text-sm c-gray-5">
+        <Spin size="small" />
+        <span>{{ t('加载中...') }}</span>
+      </div>
+    </div>
     <ChatMessage
       ref="messageRef"
       v-model:value="chat.messages"
@@ -159,7 +168,7 @@
   import type { AiAgentChatContext } from './useAiAgentChat';
 
   import { nextTick, onMounted, ref, shallowRef, watch } from 'vue';
-  import { Button, Select } from 'antdv-next';
+  import { Button, Select, Spin } from 'antdv-next';
 
   import { Icon } from '@jeesite/core/components/Icon';
   import { BasicUpload, getClipboardImageFiles } from '@jeesite/core/components/Upload';

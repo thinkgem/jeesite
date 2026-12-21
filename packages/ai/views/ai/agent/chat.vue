@@ -5,7 +5,13 @@
 -->
 <template>
   <!-- cssFullHeight：高度完全由 CSS（flex）决定，首帧就是最终高度，不等 JS 计算后再调整 -->
-  <PageWrapper cssFullHeight :sidebarWidth="220" :contentFullHeight="true" :contentMinHeight="400">
+  <PageWrapper
+    class="jeesite-ai-chat-page"
+    cssFullHeight
+    :sidebarWidth="220"
+    :contentFullHeight="true"
+    :contentMinHeight="400"
+  >
     <!-- 智能体基本信息：标题区（头像 + 可切换的智能体名称 + 简介） -->
     <template #headerTitle>
       <AiChatHeader :chat="chat" />
@@ -54,3 +60,16 @@
     },
   );
 </script>
+<style lang="less">
+  // 聊天页侧栏布局必须占满内容区，否则消息列表会撑高外层，导致外层滚动而消息区无法滚动
+  div.jeesite-ai-chat-page.jeesite-page-wrapper {
+    .jeesite-page-wrapper-content > .ant-layout {
+      height: 100%;
+      min-height: 0;
+    }
+
+    .jeesite-page-wrapper-content > .ant-layout > .ant-layout-content {
+      height: 100%;
+    }
+  }
+</style>

@@ -291,6 +291,10 @@
     const el = unref(wrapRef) as HTMLElement | null;
     const bodyEl = el?.querySelector('.ant-table-body') as HTMLElement | null;
     const headerEl = el?.querySelector('.ant-table-header') as HTMLElement | null;
+    if (el && bodyEl) {
+      el.classList.toggle('hide-scrollbar-y', bodyEl.scrollHeight <= bodyEl.clientHeight);
+      el.classList.toggle('hide-scrollbar-x', bodyEl.scrollWidth <= bodyEl.clientWidth);
+    }
     if (!bodyEl || !headerEl || syncedTableBodies.has(bodyEl)) return;
     syncedTableBodies.add(bodyEl);
     bodyEl.addEventListener(
@@ -310,14 +314,6 @@
     tableBoundaryHeight.value = el?.offsetHeight || 0;
     syncTableHeaderScroll();
   });
-  watch(
-    tableBoundaryHeight,
-    (height) => {
-      const el = unref(wrapRef) as HTMLElement | null;
-      el?.dispatchEvent(new CustomEvent('jeesite-table-height-change', { detail: height, bubbles: true }));
-    },
-    { flush: 'post' },
-  );
 
   const { scrollTo } = useTableScrollTo(tableRef, getDataSourceRef);
 
@@ -559,6 +555,24 @@
   defineExpose(tableAction);
 </script>
 <style lang="less">
+  // CSS 全高表格的直接父级进入高度传递链（覆盖设计器侧栏等深层容器），原有边界规则优先级更高仍会覆盖
+  :where([data-jeesite-css-height-boundary]) :has(> .jeesite-basic-table--css-full-height) {
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+    min-height: 0;
+
+    > .jeesite-basic-table--css-full-height {
+      flex: 1 1 0;
+      min-height: 0;
+    }
+  }
+
+  // 表格自然高度大于页面最小高度时，内容列按表格高度增长，避免侧栏停在页面最小高度
+  [data-jeesite-css-height-boundary] .ant-layout-content:has(> div > .jeesite-basic-table--css-full-height) {
+    flex: 1 0 auto;
+  }
+
   // CSS 全高表格所在的高度边界向下传递高度，表格自身负责撑满
   .jeesite-layout-content:has(> div > .jeesite-basic-table--css-full-height),
   [data-jeesite-css-height-boundary]:has(> .jeesite-basic-table--css-full-height),
@@ -576,7 +590,7 @@
     > div:has(> .jeesite-basic-table--css-full-height) {
       display: flex;
       flex-direction: column;
-      flex: 1 1 0;
+      flex: 1 0 auto;
       min-height: 0;
 
       > .jeesite-basic-table--css-full-height {
@@ -590,37 +604,20 @@
     display: flex;
     flex-direction: column;
 
-    > .ant-table-wrapper {
+    // 表格内部各层容器统一按列撑满，保证高度链贯通
+    > .ant-table-wrapper,
+    > .ant-table-wrapper > .ant-spin,
+    > .ant-table-wrapper > .ant-spin-nested-loading,
+    > .ant-table-wrapper .ant-spin-nested-loading > .ant-spin-container,
+    > .ant-table-wrapper > .ant-spin > .ant-spin-container,
+    > .ant-table-wrapper .ant-table,
+    > .ant-table-wrapper .ant-table-container {
       flex: 1 1 0;
       display: flex;
       flex-direction: column;
+    }
 
-      > .ant-spin,
-      > .ant-spin-nested-loading {
-        flex: 1 1 0;
-        display: flex;
-        flex-direction: column;
-      }
-
-      .ant-spin-nested-loading > .ant-spin-container,
-      > .ant-spin > .ant-spin-container {
-        flex: 1 1 0;
-        display: flex;
-        flex-direction: column;
-      }
-
-      .ant-table {
-        flex: 1 1 0;
-        display: flex;
-        flex-direction: column;
-      }
-
-      .ant-table-container {
-        flex: 1 1 0;
-        display: flex;
-        flex-direction: column;
-      }
-
+    > .ant-table-wrapper {
       .ant-table-header {
         flex: 0 0 auto;
       }
@@ -685,6 +682,17 @@
       .ant-pagination.ant-table-pagination {
         flex: 0 0 auto;
         display: flex !important;
+      }
+    }
+
+    // 表体无纵向滚动时，去掉表头滚动条占位列并还原固定列偏移，保证表头与表行对齐
+    &.hide-scrollbar-y .ant-table-header {
+      .ant-table-cell-scrollbar {
+        display: none;
+      }
+
+      .ant-table-thead th.ant-table-cell-fix-end:not(.ant-table-cell-scrollbar) {
+        inset-inline-end: 0 !important;
       }
     }
 

@@ -105,8 +105,10 @@ export const basicProps = {
   columnResizable: propTypes.bool.def(true),
   isCanResizeParent: propTypes.bool.def(false),
   canResize: propTypes.bool.def(false),
+
   // 高度交给 CSS（flex 自适应），不做 JS 高度计算：
-  cssFullHeight: propTypes.bool.def(false),
+  cssFullHeight: propTypes.bool.def(true),
+
   resizeHeightOffset: propTypes.number.def(0),
   rowSelection: {
     type: Object as PropType<TableRowSelection | null>,

@@ -31,9 +31,7 @@
       :class="getContentClass"
       :style="getContentStyle"
       ref="contentRef"
-      data-jeesite-page-content="true"
       :data-jeesite-css-height-boundary="useCssFullHeight ? 'true' : null"
-      @jeesite-table-height-change="handleTableHeightChange"
     >
       <Layout v-if="sidebar || sidebarRight" :style="getSidebarContentStyle">
         <LayoutSider
@@ -146,7 +144,7 @@
     shallowRef,
     nextTick,
   } from 'vue';
-  import { useDebounceFn } from '@vueuse/core';
+  import { useDebounceFn, useResizeObserver } from '@vueuse/core';
   import PageFooter from './PageFooter.vue';
 
   import { useEmitter } from '@jeesite/core/store/modules/user';
@@ -154,6 +152,8 @@
   import { omit } from 'lodash-es';
   import { Layout, LayoutSider, LayoutContent, Drawer } from 'antdv-next';
   import { useContentHeight } from '@jeesite/core/hooks/web/useContentHeight';
+  import { useWindowSizeFn } from '@jeesite/core/hooks/event/useWindowSizeFn';
+  import { isCssFullHeightSelectorSupported } from '@jeesite/core/utils/domUtils';
   import { useAppInject } from '@jeesite/core/hooks/web/useAppInject';
   import { PageWrapperCssFullHeightKey, PageWrapperFixedHeightKey, PageWrapperMobileDrawerKey } from '..';
   import { Icon } from '@jeesite/core/components/Icon';
@@ -173,8 +173,11 @@
     },
     contentBackground: propTypes.bool.def(true),
     contentFullHeight: propTypes.bool,
+
     // 高度交给 CSS（flex 自适应），不做 JS 高度计算：
     cssFullHeight: propTypes.bool.def(true),
+
+    // CSS 全高模式以它作为页面最小高度，默认高于表格 minHeight 默认值 200
     contentMinHeight: propTypes.number.def(300),
     contentMinWidth: propTypes.number.def(300), // 防止侧边栏拖拽过大，导致内容宽度过小
     contentClass: propTypes.string,
@@ -211,8 +214,8 @@
 
   const collapsedRight = ref<boolean>(false);
   const sidebarRight = computed(() => props.sidebarRight || !!slots.sidebarRight);
-  // CSS 全高开关：开启后关闭 JS 高度计算；关闭后恢复 JS 高度计算与旧布局
-  const useCssFullHeight = computed(() => props.cssFullHeight);
+  // CSS 全高开关：依赖 :has()/:is() 选择器，浏览器不支持时自动退回 JS 高度计算与旧布局
+  const useCssFullHeight = computed(() => props.cssFullHeight && isCssFullHeightSelectorSupported());
   const offsetXMovedRight = ref(0);
 
   provide(
@@ -271,9 +274,9 @@
 
   const getContentStyle = computed((): CSSProperties => {
     const { contentFullHeight, contentMinHeight, contentStyle, fixedHeight } = props;
-    // cssFullHeight：高度由 CSS flex 决定，不设 minHeight，避免首帧与计算后的高度差造成内容位置跳动
+    // cssFullHeight：高度由 CSS flex 决定，但仍用页面最小高度兜底，避免窗口过矮时内容被压到最小高度以下
     if (useCssFullHeight.value) {
-      return { ...contentStyle, marginBottom: 0 };
+      return { ...contentStyle, minHeight: `${contentMinHeight}px`, marginBottom: 0 };
     }
     const h = (unref(contentHeight) || 800) - (!(sidebar.value || sidebarRight.value) ? -13 : 0);
     const height = `${h < contentMinHeight ? contentMinHeight : h}px`;
@@ -298,16 +301,10 @@
 
   const sidebarContentHeight = ref(0);
   const contentTinyOverflow = ref(false);
-  // 表格最终高度由 BasicTable 自身发布，PageWrapper 只读取用于侧栏高度同步
-  const mainTableHeight = ref(0);
-  function handleTableHeightChange(event: Event) {
-    const height = Number((event as CustomEvent).detail) || 0;
-    if (Math.abs(mainTableHeight.value - height) < 2) return;
-    mainTableHeight.value = height;
-    calcSidebarContentHeight();
-  }
+  const contentChildRef = shallowRef<HTMLElement | null>(null);
   const getSidebarContentStyle = computed((): CSSProperties => {
-    if (sidebarContentHeight.value <= 0) return {};
+    // CSS 全高模式由 CSS 传高，不再写内联高度；仅 JS 模式需要同步侧栏高度
+    if (useCssFullHeight.value || sidebarContentHeight.value <= 0) return {};
     return {
       height: `${sidebarContentHeight.value}px`,
       minHeight: `${sidebarContentHeight.value}px`,
@@ -316,28 +313,20 @@
 
   // 自适应侧边栏高度 by think gem
   function calcSidebarContentHeight() {
-    const { contentMinHeight } = props;
     const el = unref(contentRef) as HTMLElement | null;
     if (!el || el.clientHeight <= 0) return;
+    const content = el.querySelector('.ant-layout-content');
+    const child = (content?.children?.[0] as HTMLElement) || null;
+    if (contentChildRef.value !== child) contentChildRef.value = child;
     // 仅消除 1px 小数取整造成的伪溢出，真实溢出仍保留滚动条
     const tinyOverflow = el.scrollHeight - el.clientHeight <= 1;
     if (contentTinyOverflow.value !== tinyOverflow) contentTinyOverflow.value = tinyOverflow;
-    let tableHeight = mainTableHeight.value;
-    if (!tableHeight) {
-      const table = el.querySelector('[data-jeesite-height-boundary="table"]') as HTMLElement | null;
-      tableHeight = table?.offsetHeight || Number(table?.dataset?.jeesiteHeight || 0) || 0;
-    }
-    let contentChildHeight = 0;
-    const content = el.querySelector('.ant-layout-content');
-    if (content?.children?.length) {
-      contentChildHeight = (content.children[0] as HTMLElement).clientHeight;
-    }
-    // 表格高度优先，避免侧栏样式反向撑高内容列的包装层
-    let height = tableHeight || contentChildHeight;
-    const shellHeight = useCssFullHeight.value ? el.clientHeight : contentHeight.value || el.clientHeight;
-    if (height < shellHeight) {
-      height = shellHeight - 4;
-    }
+    // CSS 全高模式由 CSS 高度链保证对齐，不需要 JS 写入侧栏高度
+    if (useCssFullHeight.value) return;
+    // JS 模式同样按内容列高度同步侧栏，不反向读取表格节点
+    const { contentMinHeight } = props;
+    const shellHeight = contentHeight.value || el.clientHeight;
+    let height = Math.max(child?.clientHeight || 0, shellHeight - 4);
     if (height < contentMinHeight) {
       height = contentMinHeight;
     }
@@ -358,6 +347,10 @@
     },
     { flush: 'post' },
   );
+  // 窗口变化时同步 tiny-overflow 与 JS 模式侧栏高度
+  useWindowSizeFn(() => calcSidebarContentHeight(), 100);
+  // 内容列尺寸变化后同步侧栏，避免使用表格专用事件或高度值
+  useResizeObserver(contentChildRef, () => calcSidebarContentHeight());
 
   const getContentClass = computed(() => {
     const { contentBackground, contentClass } = props;
@@ -555,7 +548,7 @@
         min-height: 0;
       }
 
-      // 侧栏内容绝对定位撑满侧栏，不参与撑高布局行，保证侧栏高度始终跟随表格底部
+      // 侧栏内容绝对定位撑满侧栏，CSS 全高模式高度由 CSS 传递，不依赖 JS 写入的内联高度
       .jeesite-page-wrapper-content > .ant-layout > .sidebar {
         position: relative;
 
@@ -566,8 +559,8 @@
         .sidebar-content {
           position: absolute;
           inset: 0;
-          height: auto;
-          min-height: 0;
+          height: 100%;
+          min-height: 100%;
         }
       }
     }
