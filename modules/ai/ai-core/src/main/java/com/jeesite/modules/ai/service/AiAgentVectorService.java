@@ -49,20 +49,19 @@ public class AiAgentVectorService extends CrudService<AiAgentVectorDao, AiAgentV
 	 * @param vectorBizTypes 向量库业务类型集合，为空则仅清空
 	 */
 	@Transactional
-	public void saveAgentVectors(String agentId, List<String> vectorBizTypes) {
+	public void saveAgentVectors(String agentId, String vectorBizTypes) {
 		if (StringUtils.isBlank(agentId)) {
 			return;
 		}
-		deleteByAgentId(agentId);
-		if (ListUtils.isEmpty(vectorBizTypes)) {
-			return;
-		}
-		for (String vectorBizType : vectorBizTypes) {
-			String bizType = StringUtils.trimToNull(vectorBizType);
-			if (bizType != null) {
-				dao.insert(new AiAgentVector(agentId, bizType));
+		dao.executeBatch(batchDao -> {
+			deleteByAgentId(agentId);
+			for (String vectorBizType : StringUtils.splitComma(vectorBizTypes)) {
+				String bizType = StringUtils.trimToNull(vectorBizType);
+				if (bizType != null) {
+					dao.insert(new AiAgentVector(agentId, bizType));
+				}
 			}
-		}
+		});
 	}
 
 	/**

@@ -49,20 +49,19 @@ public class AiAgentToolService extends CrudService<AiAgentToolDao, AiAgentTool>
 	 * @param toolCodes 工具编码集合，为空则仅清空
 	 */
 	@Transactional
-	public void saveAgentTools(String agentId, List<String> toolCodes) {
+	public void saveAgentTools(String agentId, String toolCodes) {
 		if (StringUtils.isBlank(agentId)) {
 			return;
 		}
-		deleteByAgentId(agentId);
-		if (ListUtils.isEmpty(toolCodes)) {
-			return;
-		}
-		for (String toolCode : toolCodes) {
-			String code = StringUtils.trimToNull(toolCode);
-			if (code != null) {
-				dao.insert(new AiAgentTool(agentId, code));
+		dao.executeBatch(batchDao -> {
+			deleteByAgentId(agentId);
+			for (String toolCode : StringUtils.splitComma(toolCodes)) {
+				String code = StringUtils.trimToNull(toolCode);
+				if (code != null) {
+					dao.insert(new AiAgentTool(agentId, code));
+				}
 			}
-		}
+		});
 	}
 
 	/**

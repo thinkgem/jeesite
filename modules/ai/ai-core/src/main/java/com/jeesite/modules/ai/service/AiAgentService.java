@@ -495,21 +495,11 @@ public class AiAgentService extends CrudService<AiAgentDao, AiAgent> {
 	@Override
 	@Transactional
 	public void save(AiAgent aiAgent) {
-		// 表单选择的关联工具、MCP、向量库（逗号分隔）：保存后重建关联表
-		List<String> toolCodes = splitCodes(aiAgent.getToolCodes());
-		List<String> mcpCodes = splitCodes(aiAgent.getMcpCodes());
-		List<String> vectorBizTypes = splitCodes(aiAgent.getVectorBizTypes());
 		super.save(aiAgent);
 		// 新增时主键在插入时生成，关联表须在保存之后写入
-		if (aiAgent.getToolCodes() != null) {
-			aiAgentToolService.saveAgentTools(aiAgent.getId(), toolCodes);
-		}
-		if (aiAgent.getMcpCodes() != null) {
-			aiAgentMcpService.saveAgentMcp(aiAgent.getId(), mcpCodes);
-		}
-		if (aiAgent.getVectorBizTypes() != null) {
-			aiAgentVectorService.saveAgentVectors(aiAgent.getId(), vectorBizTypes);
-		}
+		aiAgentToolService.saveAgentTools(aiAgent.getId(), aiAgent.getToolCodes());
+		aiAgentMcpService.saveAgentMcp(aiAgent.getId(), aiAgent.getMcpCodes());
+		aiAgentVectorService.saveAgentVectors(aiAgent.getId(), aiAgent.getVectorBizTypes());
 	}
 
 	/**

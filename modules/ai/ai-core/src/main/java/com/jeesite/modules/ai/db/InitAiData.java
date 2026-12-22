@@ -247,7 +247,8 @@ public class InitAiData extends BaseInitDataTests {
 			}
 			return null;
 		});
-		agentToolMap.forEach(agentToolService::saveAgentTools);
+		agentToolMap.forEach((agentId, codes) ->
+			agentToolService.saveAgentTools(agentId, StringUtils.joinComma(codes)));
 	}
 
 	private final AiAgentMcpService agentMcpService;
@@ -267,7 +268,8 @@ public class InitAiData extends BaseInitDataTests {
 			}
 			return null;
 		});
-		agentMcpMap.forEach(agentMcpService::saveAgentMcp);
+		agentMcpMap.forEach((agentId, codes) ->
+			agentMcpService.saveAgentMcp(agentId, StringUtils.joinComma(codes)));
 	}
 
 	private final AiAgentVectorService agentVectorService;
@@ -287,7 +289,8 @@ public class InitAiData extends BaseInitDataTests {
 			}
 			return null;
 		});
-		agentVectorMap.forEach(agentVectorService::saveAgentVectors);
+		agentVectorMap.forEach((agentId, codes) ->
+			agentVectorService.saveAgentVectors(agentId, StringUtils.joinComma(codes)));
 	}
 
 	/**

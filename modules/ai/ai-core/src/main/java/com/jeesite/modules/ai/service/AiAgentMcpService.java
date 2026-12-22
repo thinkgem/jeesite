@@ -49,20 +49,19 @@ public class AiAgentMcpService extends CrudService<AiAgentMcpDao, AiAgentMcp> {
 	 * @param mcpCodes MCP 编码集合，为空则仅清空
 	 */
 	@Transactional
-	public void saveAgentMcp(String agentId, List<String> mcpCodes) {
+	public void saveAgentMcp(String agentId, String mcpCodes) {
 		if (StringUtils.isBlank(agentId)) {
 			return;
 		}
-		deleteByAgentId(agentId);
-		if (ListUtils.isEmpty(mcpCodes)) {
-			return;
-		}
-		for (String mcpCode : mcpCodes) {
-			String code = StringUtils.trimToNull(mcpCode);
-			if (code != null) {
-				dao.insert(new AiAgentMcp(agentId, code));
+		dao.executeBatch(batchDao -> {
+			deleteByAgentId(agentId);
+			for (String mcpCode : StringUtils.splitComma(mcpCodes)) {
+				String code = StringUtils.trimToNull(mcpCode);
+				if (code != null) {
+					dao.insert(new AiAgentMcp(agentId, code));
+				}
 			}
-		}
+		});
 	}
 
 	/**
