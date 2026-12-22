@@ -74,7 +74,9 @@ public class AiAgentController extends BaseController {
 	@RequestMapping(value = "form")
 	public String form(AiAgent aiAgent, Model model) {
 		// 回显关联的工具、MCP 服务与向量库绑定（关联表为空时回退 options 中的历史配置）
-		aiAgentService.fillRelations(aiAgent);
+		aiAgentService.fillToolRelations(aiAgent);
+		aiAgentService.fillMcpRelations(aiAgent);
+		aiAgentService.fillVectorRelations(aiAgent);
 		model.addAttribute("aiAgent", aiAgent);
 		return "modules/ai/aiAgentForm";
 	}

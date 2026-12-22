@@ -24,23 +24,17 @@ import java.util.List;
 public class AiAgentVectorService extends CrudService<AiAgentVectorDao, AiAgentVector> {
 
 	/**
-	 * 查询智能体关联的向量库业务类型
+	 * 查询智能体关联的向量库业务类型（显式加载业务名称联表）
 	 * @param agentId 智能体编号
 	 */
-	public List<String> findVectorBizTypes(String agentId) {
-		List<String> list = ListUtils.newArrayList();
+	public List<AiAgentVector> findVectorList(String agentId) {
 		if (StringUtils.isBlank(agentId)) {
-			return list;
+			return ListUtils.newArrayList();
 		}
 		AiAgentVector where = new AiAgentVector();
 		where.setAgentId(agentId);
-		for (AiAgentVector entity : findList(where)) {
-			String vectorBizType = StringUtils.trimToNull(entity.getVectorBizType());
-			if (vectorBizType != null) {
-				list.add(vectorBizType);
-			}
-		}
-		return list;
+		where.sqlMap().loadJoinTableAlias("vb");
+		return findList(where);
 	}
 
 	/**

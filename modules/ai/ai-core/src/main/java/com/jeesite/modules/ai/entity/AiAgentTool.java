@@ -7,8 +7,9 @@ package com.jeesite.modules.ai.entity;
 
 import com.jeesite.common.entity.DataEntity;
 import com.jeesite.common.mybatis.annotation.Column;
+import com.jeesite.common.mybatis.annotation.JoinTable;
+import com.jeesite.common.mybatis.annotation.JoinTable.Type;
 import com.jeesite.common.mybatis.annotation.Table;
-import com.jeesite.common.mybatis.mapper.query.QueryType;
 
 import java.io.Serial;
 
@@ -20,6 +21,12 @@ import java.io.Serial;
 @Table(name = "${_prefix}ai_agent_tool", alias = "a", label = "智能体与工具关联表", columns = {
 		@Column(name = "agent_id", attrName = "agentId", label = "智能体编号", isPK = true),
 		@Column(name = "tool_code", attrName = "toolCode", label = "工具编码", isPK = true),
+	}, joinTable = {
+		@JoinTable(type = Type.LEFT_JOIN, entity = AiTool.class, attrName = "tool", alias = "t", lazy = true,
+			on = "a.tool_code = t.tool_code", columns = {
+				@Column(name = "tool_code", attrName = "toolCode", label = "工具编码", isPK = true, isQuery = false),
+				@Column(name = "tool_name", attrName = "toolName", label = "工具名称", isQuery = false),
+		}),
 	}, orderBy = "a.agent_id DESC, a.tool_code DESC"
 )
 public class AiAgentTool extends DataEntity<AiAgentTool> {
@@ -28,6 +35,7 @@ public class AiAgentTool extends DataEntity<AiAgentTool> {
 	private static final long serialVersionUID = 1L;
 	protected String agentId;		// 智能体编号
 	protected String toolCode;		// 工具编码
+	protected AiTool tool;		// 关联工具（懒加载联表，非表字段）
 
 	public AiAgentTool() {
 		this(null, null);
@@ -53,5 +61,13 @@ public class AiAgentTool extends DataEntity<AiAgentTool> {
 	public void setToolCode(String toolCode) {
 		this.toolCode = toolCode;
 	}
-	
+
+	public AiTool getTool() {
+		return tool;
+	}
+
+	public void setTool(AiTool tool) {
+		this.tool = tool;
+	}
+
 }

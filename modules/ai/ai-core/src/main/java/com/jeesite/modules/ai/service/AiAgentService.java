@@ -143,14 +143,22 @@ public class AiAgentService extends CrudService<AiAgentDao, AiAgent> {
 		List<ToolCallback> callbacks = ListUtils.newArrayList();
 		// 工具名称统一使用工具编码（模型侧函数名），编码为主键，天然不会重名
 		Set<String> usedNames = new HashSet<>();
-		for (String toolCode : getAgentToolCodes(aiAgent)) {
+		for (AiAgentTool rel : aiAgentToolService.findToolList(aiAgent.getId())) {
+			String toolCode = StringUtils.trimToNull(rel.getToolCode());
+			if (toolCode == null) {
+				continue;
+			}
 			for (ToolCallback callback : AiToolUtils.getToolCallbacks(ListUtils.newArrayList(toolCode))) {
 				addToolCallback(callbacks, usedNames, callback, toolCode, runId);
 			}
 		}
 		// MCP 服务挂载的工具：按与同步一致的编码规则（mcpCode_工具名）命名，
 		// 与工具列表中已选工具编码相同的自动跳过，避免同一工具重复注册
-		for (String mcpCode : getAgentMcpCodes(aiAgent)) {
+		for (AiAgentMcp rel : aiAgentMcpService.findMcpList(aiAgent.getId())) {
+			String mcpCode = StringUtils.trimToNull(rel.getMcpCode());
+			if (mcpCode == null) {
+				continue;
+			}
 			try {
 				for (ToolCallback callback : AiMcpUtils.getToolCallbacks(mcpCode)) {
 					ToolDefinition definition = callback.getToolDefinition();
@@ -224,44 +232,17 @@ public class AiAgentService extends CrudService<AiAgentDao, AiAgent> {
 	}
 
 	/**
-	 * 获取智能体关联的工具编码（关联表 ai_agent_tool）
-	 * @param aiAgent 智能体
-	 */
-	public List<String> getAgentToolCodes(AiAgent aiAgent) {
-		if (aiAgent == null) {
-			return ListUtils.newArrayList();
-		}
-		return aiAgentToolService.findToolCodes(aiAgent.getId());
-	}
-
-	/**
-	 * 获取智能体关联的 MCP 服务编码（关联表 ai_agent_mcp）
-	 * @param aiAgent 智能体
-	 */
-	public List<String> getAgentMcpCodes(AiAgent aiAgent) {
-		if (aiAgent == null) {
-			return ListUtils.newArrayList();
-		}
-		return aiAgentMcpService.findMcpCodes(aiAgent.getId());
-	}
-
-	/**
-	 * 获取智能体关联的向量库业务类型（关联表 ai_agent_vector）
-	 * @param aiAgent 智能体
-	 */
-	public List<String> getAgentVectorBizTypes(AiAgent aiAgent) {
-		if (aiAgent == null) {
-			return ListUtils.newArrayList();
-		}
-		return aiAgentVectorService.findVectorBizTypes(aiAgent.getId());
-	}
-
-	/**
 	 * 获取智能体关联的向量库业务配置（仅状态正常的配置，顺序与选择顺序一致）
 	 * @param aiAgent 智能体
 	 */
 	public List<AiVectorBiz> getAgentVectorBizList(AiAgent aiAgent) {
-		List<String> vectorBizTypes = getAgentVectorBizTypes(aiAgent);
+		List<String> vectorBizTypes = ListUtils.newArrayList();
+		for (AiAgentVector rel : aiAgentVectorService.findVectorList(aiAgent.getId())) {
+			String bizType = StringUtils.trimToNull(rel.getVectorBizType());
+			if (bizType != null) {
+				vectorBizTypes.add(bizType);
+			}
+		}
 		List<AiVectorBiz> result = ListUtils.newArrayList();
 		if (ListUtils.isEmpty(vectorBizTypes)) {
 			return result;
@@ -277,111 +258,6 @@ public class AiAgentService extends CrudService<AiAgentDao, AiAgent> {
 			AiVectorBiz vectorBiz = vectorBizMap.get(vectorBizType);
 			if (vectorBiz != null) {
 				result.add(vectorBiz);
-			}
-		}
-		return result;
-	}
-
-	/**
-	 * 填充智能体关联的工具、MCP 服务与向量库绑定（表单回显）
-	 * @param aiAgent 智能体
-	 */
-	public void fillRelations(AiAgent aiAgent) {
-		if (aiAgent == null) {
-			return;
-		}
-		List<String> toolCodes = getAgentToolCodes(aiAgent);
-		List<String> mcpCodes = getAgentMcpCodes(aiAgent);
-		List<String> vectorBizTypes = getAgentVectorBizTypes(aiAgent);
-		aiAgent.setToolCodes(String.join(",", toolCodes));
-		aiAgent.setMcpCodes(String.join(",", mcpCodes));
-		aiAgent.setVectorBizTypes(String.join(",", vectorBizTypes));
-		// 表单用于展示已选名称，编码与名称顺序一一对应（一次查询取回全部名称，避免逐条查询）
-		Map<String, String> toolNameMap = getToolNameMap(toolCodes);
-		List<String> names = ListUtils.newArrayList();
-		for (String toolCode : toolCodes) {
-			names.add(StringUtils.defaultIfBlank(toolNameMap.get(toolCode), toolCode));
-		}
-		aiAgent.setToolNames(String.join(",", names));
-		Map<String, String> mcpNameMap = getMcpNameMap(mcpCodes);
-		names = ListUtils.newArrayList();
-		for (String mcpCode : mcpCodes) {
-			names.add(StringUtils.defaultIfBlank(mcpNameMap.get(mcpCode), mcpCode));
-		}
-		aiAgent.setMcpNames(String.join(",", names));
-		Map<String, String> vectorBizNameMap = getVectorBizNameMap(vectorBizTypes);
-		names = ListUtils.newArrayList();
-		for (String vectorBizType : vectorBizTypes) {
-			names.add(StringUtils.defaultIfBlank(vectorBizNameMap.get(vectorBizType), vectorBizType));
-		}
-		aiAgent.setVectorBizNames(String.join(",", names));
-	}
-
-	/**
-	 * 批量查询工具名称（编码 -> 名称）
-	 * @param toolCodes 工具编码集合
-	 */
-	protected Map<String, String> getToolNameMap(List<String> toolCodes) {
-		Map<String, String> nameMap = MapUtils.newHashMap();
-		if (ListUtils.isEmpty(toolCodes)) {
-			return nameMap;
-		}
-		AiTool where = new AiTool();
-		where.sqlMap().getWhere().and("tool_code", QueryType.IN, toolCodes);
-		for (AiTool aiTool : AiToolUtils.findList(where)) {
-			nameMap.put(aiTool.getToolCode(), aiTool.getToolName());
-		}
-		return nameMap;
-	}
-
-	/**
-	 * 批量查询 MCP 名称（编码 -> 名称）
-	 * @param mcpCodes MCP 编码集合
-	 */
-	protected Map<String, String> getMcpNameMap(List<String> mcpCodes) {
-		Map<String, String> nameMap = MapUtils.newHashMap();
-		if (ListUtils.isEmpty(mcpCodes)) {
-			return nameMap;
-		}
-		AiMcp where = new AiMcp();
-		where.sqlMap().getWhere().and("mcp_code", QueryType.IN, mcpCodes);
-		for (AiMcp aiMcp : AiMcpUtils.findList(where)) {
-			nameMap.put(aiMcp.getMcpCode(), aiMcp.getMcpName());
-		}
-		return nameMap;
-	}
-
-	/**
-	 * 批量查询向量库业务名称（业务类型 -> 业务名称）
-	 * @param vectorBizTypes 向量库业务类型集合
-	 */
-	protected Map<String, String> getVectorBizNameMap(List<String> vectorBizTypes) {
-		Map<String, String> nameMap = MapUtils.newHashMap();
-		if (ListUtils.isEmpty(vectorBizTypes)) {
-			return nameMap;
-		}
-		AiVectorBiz where = new AiVectorBiz();
-		where.sqlMap().getWhere().and("biz_type", QueryType.IN, vectorBizTypes);
-		for (AiVectorBiz vectorBiz : AiVectorUtils.getAiVectorBizService().findList(where)) {
-			nameMap.put(vectorBiz.getBizType(),
-					StringUtils.defaultIfBlank(vectorBiz.getBizName(), vectorBiz.getBizType()));
-		}
-		return nameMap;
-	}
-
-	/**
-	 * 拆分逗号分隔的编码串（表单提交的关联工具/MCP）
-	 * @param codes 逗号分隔的编码串
-	 */
-	protected List<String> splitCodes(String codes) {
-		List<String> result = ListUtils.newArrayList();
-		if (StringUtils.isBlank(codes)) {
-			return result;
-		}
-		for (String code : StringUtils.split(codes, ",")) {
-			String text = StringUtils.trimToNull(code);
-			if (text != null) {
-				result.add(text);
 			}
 		}
 		return result;
@@ -468,7 +344,7 @@ public class AiAgentService extends CrudService<AiAgentDao, AiAgent> {
 	public AiAgent get(AiAgent aiAgent) {
 		return super.get(aiAgent);
 	}
-
+	
 	/**
 	 * 查询列表数据
 	 * @param aiAgent 查询条件
@@ -486,6 +362,73 @@ public class AiAgentService extends CrudService<AiAgentDao, AiAgent> {
 	@Override
 	public Page<AiAgent> findPage(AiAgent aiAgent) {
 		return super.findPage(aiAgent);
+	}
+	
+	/**
+	 * 填充智能体关联的工具编码与名称（表单回显）
+	 * @param aiAgent 智能体
+	 */
+	public void fillToolRelations(AiAgent aiAgent) {
+		if (aiAgent == null) {
+			return;
+		}
+		List<String> codes = ListUtils.newArrayList();
+		List<String> names = ListUtils.newArrayList();
+		for (AiAgentTool rel : aiAgentToolService.findToolList(aiAgent.getId())) {
+			String code = StringUtils.trimToNull(rel.getToolCode());
+			if (code == null) {
+				continue;
+			}
+			codes.add(code);
+			names.add(StringUtils.defaultIfBlank(rel.getTool() == null ? null : rel.getTool().getToolName(), code));
+		}
+		aiAgent.setToolCodes(String.join(",", codes));
+		aiAgent.setToolNames(String.join(",", names));
+	}
+
+	/**
+	 * 填充智能体关联的 MCP 服务编码与名称（表单回显）
+	 * @param aiAgent 智能体
+	 */
+	public void fillMcpRelations(AiAgent aiAgent) {
+		if (aiAgent == null) {
+			return;
+		}
+		List<String> codes = ListUtils.newArrayList();
+		List<String> names = ListUtils.newArrayList();
+		for (AiAgentMcp rel : aiAgentMcpService.findMcpList(aiAgent.getId())) {
+			String code = StringUtils.trimToNull(rel.getMcpCode());
+			if (code == null) {
+				continue;
+			}
+			codes.add(code);
+			names.add(StringUtils.defaultIfBlank(rel.getMcp() == null ? null : rel.getMcp().getMcpName(), code));
+		}
+		aiAgent.setMcpCodes(String.join(",", codes));
+		aiAgent.setMcpNames(String.join(",", names));
+	}
+
+	/**
+	 * 填充智能体关联的向量库业务类型与名称（表单回显）
+	 * @param aiAgent 智能体
+	 */
+	public void fillVectorRelations(AiAgent aiAgent) {
+		if (aiAgent == null) {
+			return;
+		}
+		List<String> codes = ListUtils.newArrayList();
+		List<String> names = ListUtils.newArrayList();
+		for (AiAgentVector rel : aiAgentVectorService.findVectorList(aiAgent.getId())) {
+			String code = StringUtils.trimToNull(rel.getVectorBizType());
+			if (code == null) {
+				continue;
+			}
+			codes.add(code);
+			AiVectorBiz vectorBiz = rel.getVectorBiz();
+			names.add(StringUtils.defaultIfBlank(vectorBiz == null ? null : vectorBiz.getBizName(), code));
+		}
+		aiAgent.setVectorBizTypes(String.join(",", codes));
+		aiAgent.setVectorBizNames(String.join(",", names));
 	}
 
 	/**

@@ -24,23 +24,17 @@ import java.util.List;
 public class AiAgentToolService extends CrudService<AiAgentToolDao, AiAgentTool> {
 
 	/**
-	 * 查询智能体关联的工具编码
+	 * 查询智能体关联的工具（显式加载工具名称联表）
 	 * @param agentId 智能体编号
 	 */
-	public List<String> findToolCodes(String agentId) {
-		List<String> list = ListUtils.newArrayList();
+	public List<AiAgentTool> findToolList(String agentId) {
 		if (StringUtils.isBlank(agentId)) {
-			return list;
+			return ListUtils.newArrayList();
 		}
 		AiAgentTool where = new AiAgentTool();
 		where.setAgentId(agentId);
-		for (AiAgentTool entity : findList(where)) {
-			String toolCode = StringUtils.trimToNull(entity.getToolCode());
-			if (toolCode != null) {
-				list.add(toolCode);
-			}
-		}
-		return list;
+		where.sqlMap().loadJoinTableAlias("t");
+		return findList(where);
 	}
 
 	/**

@@ -24,23 +24,17 @@ import java.util.List;
 public class AiAgentMcpService extends CrudService<AiAgentMcpDao, AiAgentMcp> {
 
 	/**
-	 * 查询智能体关联的 MCP 编码
+	 * 查询智能体关联的 MCP 服务（显式加载 MCP 名称联表）
 	 * @param agentId 智能体编号
 	 */
-	public List<String> findMcpCodes(String agentId) {
-		List<String> list = ListUtils.newArrayList();
+	public List<AiAgentMcp> findMcpList(String agentId) {
 		if (StringUtils.isBlank(agentId)) {
-			return list;
+			return ListUtils.newArrayList();
 		}
 		AiAgentMcp where = new AiAgentMcp();
 		where.setAgentId(agentId);
-		for (AiAgentMcp entity : findList(where)) {
-			String mcpCode = StringUtils.trimToNull(entity.getMcpCode());
-			if (mcpCode != null) {
-				list.add(mcpCode);
-			}
-		}
-		return list;
+		where.sqlMap().loadJoinTableAlias("m");
+		return findList(where);
 	}
 
 	/**

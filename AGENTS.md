@@ -86,6 +86,7 @@ enabled: true
 - 大逻辑拆分到 `*.service.support.XxxServiceSupport`，不要写千行 Service。
 - 禁止在 Service 里写权限判断（权限在 Controller），禁止 Service 依赖 Controller/HttpServletRequest。
 - 列表查询（`findList`/`findPage`）禁止加载附表（一对一、多对多）或逐行查询子表，避免 N+1；列表需要展示关联字段时使用多对一（`MANY_TO_ONE`）JoinTable 联表。
+- 多对一 `@JoinTable` 按需加载：注解统一用 `lazy = true`；只有确实需要联表字段的查询才在 Service 层调用 `findList`/`findPage` **之前**对查询实体显式执行 `entity.sqlMap().loadJoinTableAlias("别名")`（多个别名逗号分隔），不在实体查询方法或 Mapper XML 内部加载，避免无关查询都带上 JOIN。
 
 ## 3.4 Controller
 
