@@ -85,6 +85,7 @@ enabled: true
 - 数据权限：重写 `addDataScopeFilter`，用 `entity.sqlMap().getDataScope().addFilter(...)`。
 - 大逻辑拆分到 `*.service.support.XxxServiceSupport`，不要写千行 Service。
 - 禁止在 Service 里写权限判断（权限在 Controller），禁止 Service 依赖 Controller/HttpServletRequest。
+- 列表查询（`findList`/`findPage`）禁止加载附表（一对一、多对多）或逐行查询子表，避免 N+1；列表需要展示关联字段时使用多对一（`MANY_TO_ONE`）JoinTable 联表。
 
 ## 3.4 Controller
 
@@ -155,6 +156,7 @@ enabled: true
 14. 对配置值/入参做重复清洗（`trim()`、`trimToEmpty()`、`removeEnd` 去尾斜杠、`isNotBlank` 双分支各赋一遍值）→ 缺省值只给一次（`Global.getProperty(键, 默认值)` 或 `StringUtils.defaultIfBlank`），格式约定写在配置注释里。
 15. JSON 处理引入 fastjson / fastjson2 / Gson / `new ObjectMapper()`，或手写字符串拼 JSON → 一律改用 `com.jeesite.common.mapper.JsonMapper`（`toJson`、`fromJson`、`fromJsonForMapList`、`validate`）。
 16. 给带 `@Validated` 的接口参数再加 `@RequestBody`，或为 JSON 提交另写一个 `consumes = application/json` 的重载方法 → 框架层已支持「`@Validated` 时表单参数与 JSON 请求体同时绑定」，一个方法即可，多加反而导致表单提交（Beetl 页面）失效。
+17. 在列表查询中按行加载附表（一对一）或子表造成 N+1 → 附表禁止在 `findList`/`findPage` 中加载；列表展示关联字段改用多对一（`MANY_TO_ONE`）join 联表。
 
 # 5、验证清单（提交前自检）
 
