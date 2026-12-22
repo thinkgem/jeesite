@@ -67,7 +67,7 @@
   const { meta } = unref(router.currentRoute);
   const record = ref({} as Recordable);
   const rowKey = ref('id');
-  const treeViewName = ref('id');
+  const viewName = ref('id');
   const query = useQuery();
 
   const getTitle = {
@@ -129,7 +129,7 @@
           const data = {};
           data['__entityId'] = record['__entityId'];
           data['parentCode'] = record[rowKey.value];
-          // data[treeViewName.value] = record[treeViewName.value];
+          // data[viewName.value] = record[viewName.value];
           handleForm(data);
         },
         auth: 'dbm:data:edit',
@@ -162,7 +162,7 @@
     const res = await dbmTreeList({ __entityId });
     record.value = (res.dbmTreeEntity || {}) as Recordable;
     rowKey.value = res.tableProps?.rowKey || 'id';
-    treeViewName.value = res.treeViewName || 'id';
+    viewName.value = res.viewName || 'id';
     await getForm().setProps(res.formProps || {});
     const tableProps = (res.tableProps || {}) as BasicTableProps;
     tableProps.tableSettingStoreKey = record.value.__entityId;
