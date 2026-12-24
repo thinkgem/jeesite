@@ -14,4 +14,4 @@ VOLUME /tmp /data
 
 EXPOSE 8980
 
-ENTRYPOINT ["bash", "-c", "java -jar $JAVA_OPTS web.jar"]
+ENTRYPOINT ["sh", "-c", "java -jar $JAVA_OPTS web.jar"]
