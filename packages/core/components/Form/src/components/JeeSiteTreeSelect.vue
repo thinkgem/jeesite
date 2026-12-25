@@ -55,7 +55,7 @@
       default: () => [],
     },
     api: {
-      type: Function as PropType<(arg?: Recordable) => Promise<Recordable[] | TreeItem[]>>,
+      type: Function as PropType<(arg?: Recordable) => Promise<any>>,
       default: null,
     },
     params: {
