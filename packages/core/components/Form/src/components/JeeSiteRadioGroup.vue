@@ -1,22 +1,25 @@
 <!--
  * Copyright (c) 2013-Now https://jeesite.com All rights reserved.
  * No deletion without permission, or be held responsible to law.
- * @description 支持字典类型
+ * @description 支持字典类型、支持 API 接口
  * @author ThinkGem
 -->
 <template>
-  <RadioGroup v-bind="attrs" v-model:value="state">
+  <RadioGroup v-bind="attrs" v-model:value="state" @click="handleFetch">
     <template v-for="item in getOptions" :key="`${item.value}`">
       <Radio :value="item.value" :disabled="item.disabled">
         {{ item.label }}
       </Radio>
     </template>
+    <LoadingOutlined v-if="loading" spin />
   </RadioGroup>
 </template>
 <script lang="ts" setup name="JeeSiteRadioGroup">
-  import { PropType, computed, ref, unref, watch } from 'vue';
+  import { PropType, computed, onMounted, ref, unref, watch } from 'vue';
   import { Radio, RadioGroup } from 'antdv-next';
-  import { isEmpty, isString } from '@jeesite/core/utils/is';
+  import { LoadingOutlined } from '@antdv-next/icons';
+  import { get } from 'lodash-es';
+  import { isEmpty, isFunction, isString } from '@jeesite/core/utils/is';
   import { propTypes } from '@jeesite/core/utils/propTypes';
   import { useRuleFormItem } from '@jeesite/core/hooks/component/useFormItem';
   import { useAttrs } from '@jeesite/core/hooks/core/useAttrs';
@@ -33,17 +36,29 @@
       type: Object as PropType<RadioItem[]>,
       default: () => [],
     },
+    api: {
+      type: Function as PropType<(arg?: Recordable) => Promise<any>>,
+      default: null,
+    },
+    params: {
+      type: Object as PropType<Recordable>,
+      default: () => ({}),
+    },
+    resultField: propTypes.string.def(''),
+    immediate: propTypes.bool.def(false),
     dictType: propTypes.string,
     dictFilter: {
       type: Function as PropType<Fn>,
     },
   });
 
-  const emit = defineEmits(['change', 'update:value']);
+  const emit = defineEmits(['change', 'update:value', 'options-change', 'click']);
 
   const attrs = useAttrs();
   const { state } = useRuleFormItem(props);
   const optionsRef = ref<RadioItem[]>(props.options);
+  const isFirstLoad = ref<boolean>(false);
+  const loading = ref<boolean>(false);
 
   watch(
     () => props.dictType,
@@ -60,8 +75,63 @@
     () => props.options,
     () => {
       optionsRef.value = unref(props.options);
+      emit('options-change', unref(optionsRef));
     },
   );
+
+  watch(
+    () => props.params,
+    () => {
+      isFirstLoad.value && fetch();
+    },
+    { deep: true },
+  );
+
+  watch(
+    () => props.immediate,
+    (v) => {
+      v && !isFirstLoad.value && fetch();
+    },
+  );
+
+  onMounted(async () => {
+    if (props.options && props.options.length > 0) {
+      optionsRef.value = props.options;
+    }
+    if (props.immediate) {
+      await fetch();
+      isFirstLoad.value = true;
+    }
+  });
+
+  async function fetch() {
+    const { api } = props;
+    if (!api || !isFunction(api)) return;
+    optionsRef.value = [];
+    try {
+      loading.value = true;
+      let res = await api(props.params);
+      if (props.resultField) {
+        res = get(res, props.resultField) || [];
+      }
+      if (Array.isArray(res)) {
+        optionsRef.value = res;
+      }
+      emit('options-change', unref(optionsRef));
+    } catch (error) {
+      console.warn(error);
+    } finally {
+      loading.value = false;
+    }
+  }
+
+  async function handleFetch() {
+    if (!props.immediate && !unref(isFirstLoad)) {
+      await fetch();
+      isFirstLoad.value = true;
+    }
+    emit('click');
+  }
 
   const getOptions = computed((): OptionsItem[] => {
     const options = unref(optionsRef);
