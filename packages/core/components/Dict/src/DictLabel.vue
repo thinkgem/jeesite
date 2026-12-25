@@ -68,12 +68,12 @@
 
   const dictList = ref<any[]>([]);
   const { initDict } = useDict();
-  initDict([props.dictType]);
 
   watch(
-    () => props.dictValue,
-    () => {
-      dictList.value = getDictList(props.dictType).filter((item) =>
+    () => [props.dictType, props.dictValue] as const,
+    async ([dictType]) => {
+      await initDict([dictType]);
+      dictList.value = getDictList(dictType).filter((item) =>
         (',' + props.dictValue + ',').includes(',' + item.value + ','),
       );
     },
