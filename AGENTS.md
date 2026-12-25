@@ -18,7 +18,7 @@ enabled: true
 - 中文回复；文案走 `t('中文')`；不加新依赖（改 `package.json` 需先确认）。
 - 涉及 CodeGraph 索引项目时优先 `codegraph explore` 定位代码，再读文件。
 - 涉及 JeeSite 概念、知识库、代码生成、ERM 时 **先 use jeesite skills**。
-- 交付说明固定四段：读了哪些文件 / 改了哪些文件 / 为什么这么改 / 影响范围 / 如何验证。
+- 交付说明固定四段：读了哪些文件 / 为什么这么改 / 影响范围 / 如何验证。
 - 禁止未经允许执行 `mvn`、`git commit`、`git push` 等命令。
 
 # 1、页面结构（四件套）
