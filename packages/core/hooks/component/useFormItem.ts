@@ -8,7 +8,7 @@ import type { UnwrapRef, Ref } from 'vue';
 import { reactive, readonly, computed, getCurrentInstance, watchEffect, unref, toRaw } from 'vue';
 
 import { isEqual } from 'lodash-es';
-import { isEmpty, isNumber, isObject } from '@jeesite/core/utils/is';
+import { isEmpty, isNumber, isObject, isString } from '@jeesite/core/utils/is';
 
 export function useRuleFormItem<T extends Recordable>(
   props: T,
@@ -81,9 +81,15 @@ export function useRuleFormItem<T extends Recordable>(
         } else if (!isObject(value) && !(value instanceof Object) && !(value instanceof Array)) {
           value = { value: String(value), label: props[labelField] };
         } else if (value instanceof Array) {
+          // 多选回填可能是编码数组，按位置补上 labelValue 中的显示名称（逗号串或数组）
+          const labs = Array.isArray(props[labelField])
+            ? props[labelField]
+            : isString(props[labelField])
+              ? (props[labelField] as string).split(',')
+              : [];
           for (let i = 0; i < value.length; i++) {
             if (isObject(value[i])) break;
-            values.push({ value: value[i] });
+            values.push({ value: value[i], label: labs?.[i] });
           }
           if (values.length > 0) {
             value = values as T[keyof T];
