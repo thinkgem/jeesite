@@ -63,7 +63,7 @@ export interface FormProps<T = Recordable> {
   // The width of all items in the entire form
   labelWidth?: number | string;
   //alignment
-  labelAlign?: 'left' | 'right';
+  labelAlign?: 'start' | 'end';
   //Row configuration for the entire form
   rowProps?: RowProps;
   // Submit form on reset

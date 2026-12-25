@@ -73,7 +73,7 @@ export interface FormItem {
   /**
    * text align of label
    */
-  labelAlign?: 'left' | 'right';
+  labelAlign?: 'start' | 'end';
   /**
    * a key of model. In the setting of validate and resetFields method, the attribute is required
    */
