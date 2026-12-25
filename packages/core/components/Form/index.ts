@@ -18,5 +18,6 @@ export { default as CheckboxGroup } from './src/components/JeeSiteCheckboxGroup.
 export { default as FormGroup } from './src/components/FormGroup.vue';
 export { default as FormExtend } from './src/components/FormExtend.vue';
 export { default as FormAction } from './src/components/FormAction.vue';
+export { default as Text } from './src/components/JeeSiteText.vue';
 
 export { BasicForm };
