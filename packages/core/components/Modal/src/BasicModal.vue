@@ -264,7 +264,14 @@
 
         > .scrollbar {
           > .scrollbar__wrap {
+            display: flex;
+            flex-direction: column;
+
             > .scrollbar__view {
+              display: flex;
+              flex-direction: column;
+              flex: 1 0 auto;
+              min-height: 0;
               margin: 12px 15px 1px;
 
               > .spinDiv {
@@ -514,12 +521,6 @@
     .ant-modal-body {
       flex: 1;
       min-height: 0;
-
-      > .scrollbar,
-      > .scrollbar > .scrollbar__wrap,
-      > .scrollbar > .scrollbar__wrap > .scrollbar__view {
-        height: 100%;
-      }
 
       // 全屏时 ModalWrapper 会写内联高度（按页头/页脚估算），这里统一改成撑满
       .spinDiv {

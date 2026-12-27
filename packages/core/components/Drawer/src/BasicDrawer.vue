@@ -274,14 +274,26 @@
 
     .ew-resize {
       position: absolute;
-      left: 0;
-      height: 90%;
-      width: 3px;
+      top: 0;
+      left: -1px;
+      height: 100%;
+      width: 2px;
       z-index: 1000;
+      cursor: ew-resize;
       user-select: none;
+      // background: @border-color-light;
+
+      // 扩大命中区域，视觉上仍保持细线
+      &::before {
+        content: '';
+        position: absolute;
+        top: 0;
+        left: -2px;
+        width: 6px;
+        height: 100%;
+      }
 
       &:hover {
-        cursor: ew-resize;
         background: @border-color-light;
       }
     }
@@ -304,7 +316,14 @@
 
         > .scrollbar {
           > .scrollbar__wrap {
+            display: flex;
+            flex-direction: column;
+
             > .scrollbar__view {
+              display: flex;
+              flex-direction: column;
+              flex: 1 1 0;
+              min-height: 0;
               margin: 16px 16px 5px;
 
               > .ant-form,
