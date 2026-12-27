@@ -248,11 +248,12 @@ public class AccountController extends BaseController{
 		}else{
 			UserUtils.putCache(type + "LastDate", new Date());
 		}
-		// 生成验证码，并缓存。
-		String loginValidCode = StringUtils.getRandomNum(6);
+		// 生成验证码，并缓存（字母数字混合，提高验证码熵，并重置错误次数）。
+		String loginValidCode = StringUtils.getRandomStr(6);
 		UserUtils.putCache(type + "UserCode", u.getUserCode());
 		UserUtils.putCache(type + "LoginCode", u.getLoginCode());
 		UserUtils.putCache(type + "ValidCode", loginValidCode);
+		UserUtils.putCache(type + "ValidCodeErrorCount", 0);
 		// 发送邮箱或短信验证码
 		if("mobile".equals(validType)){
 			return sendSmsValidCode(u, loginValidCode, text(msgTitle), data);
@@ -282,18 +283,55 @@ public class AccountController extends BaseController{
 		if("0".equals(validTime) || (date != null && (System.currentTimeMillis()-date.getTime())/(1000L) < 60*Long.parseLong(validTime))){
 			isTimeout = false;
 		}
-		if (!(validCode != null && validCode.equals(loginValidCode) && !isTimeout)){
+		// 校验验证码错误次数，达到上限后使当前验证码失效，防止暴力破解
+		int maxErrorCount = Global.getConfigToInteger("sys.account.validCodeMaxErrorCount", "5"); // 验证码错误次数上限，默认值5（sys_config 运行期可改）
+		if (maxErrorCount <= 0){ // 配置值非法或为 0 时兜底为默认值，避免验证码被永久拒绝
+			maxErrorCount = 5;
+		}
+		Integer errorCount = UserUtils.getCache(type + "ValidCodeErrorCount");
+		int count = errorCount == null ? 0 : errorCount;
+		if (count >= maxErrorCount){
+			// 保留验证码获取时间，维持获取验证码的频率限制
+			clearValidCodeCache(type, false);
+			return renderResult(Global.FALSE, text("验证码错误次数过多，请重新获取验证码！"));
+		}
+		if (!(validCode != null && validCode.equalsIgnoreCase(loginValidCode) && !isTimeout)){
+			UserUtils.putCache(type + "ValidCodeErrorCount", count + 1);
+			if (count + 1 >= maxErrorCount){
+				// 保留验证码获取时间，维持获取验证码的频率限制
+				clearValidCodeCache(type, false);
+				return renderResult(Global.FALSE, text("验证码错误次数过多，验证码已失效，请重新获取验证码！"));
+			}
 			return renderResult(Global.FALSE, text("验证码不正确或已失效，请重新获取验证码！"));
 		}
 		
 		// 验证成功后，清理缓存
+		clearValidCodeCache(type);
+		
+		return null;
+	}
+
+	/**
+	 * 清理验证码相关缓存（含验证码获取时间）
+	 */
+	private void clearValidCodeCache(String type) {
+		clearValidCodeCache(type, true);
+	}
+
+	/**
+	 * 清理验证码相关缓存
+	 * @param type 验证类型（login：验证码登录，fp：找回密码）
+	 * @param isClearLastDate 是否同时清理验证码获取时间（清理后重新获取验证码不再受频率限制）
+	 */
+	private void clearValidCodeCache(String type, boolean isClearLastDate) {
 		UserUtils.removeCache(type + "UserCode");
 		UserUtils.removeCache(type + "LoginCode");
 		UserUtils.removeCache(type + "ValidCode");
-		UserUtils.removeCache(type + "LastDate");
 		UserUtils.removeCache(type + "UserList");
-		
-		return null;
+		UserUtils.removeCache(type + "ValidCodeErrorCount");
+		if (isClearLastDate){
+			UserUtils.removeCache(type + "LastDate");
+		}
 	}
 
 	/**
@@ -456,8 +494,9 @@ public class AccountController extends BaseController{
 		if (UserUtils.getByLoginCode(user.getLoginCode(), user.getCorpCode_()) != null){
 			return renderResult(Global.FALSE, text("登录账号已存在"));
 		}
-		// 生成验证码，并缓存。
-		String regValidCode = StringUtils.getRandomNum(6);
+		// 生成验证码，并缓存（字母数字混合，提高验证码熵，并重置错误次数）。
+		String regValidCode = StringUtils.getRandomStr(6);
+		UserUtils.putCache("regValidCodeErrorCount", 0);
 		UserUtils.putCache("regCorpCode", user.getCorpCode_());
 		UserUtils.putCache("regCorpName", user.getCorpName_());
 		UserUtils.putCache("regLoginCode", user.getLoginCode());
@@ -519,7 +558,25 @@ public class AccountController extends BaseController{
 		if("0".equals(validTime) || (date != null && (System.currentTimeMillis()-date.getTime())/(1000L) < 60*Long.parseLong(validTime))){
 			isTimeout = false;
 		}
-		if (!(validCode != null && validCode.equals(regValidCode) && !isTimeout)){
+		// 校验验证码错误次数，达到上限后使当前验证码失效，防止暴力破解
+		int maxErrorCount = Global.getConfigToInteger("sys.account.validCodeMaxErrorCount", "5"); // 验证码错误次数上限，默认值5（sys_config 运行期可改）
+		if (maxErrorCount <= 0){ // 配置值非法或为 0 时兜底为默认值，避免验证码被永久拒绝
+			maxErrorCount = 5;
+		}
+		Integer errorCount = UserUtils.getCache("regValidCodeErrorCount");
+		int count = errorCount == null ? 0 : errorCount;
+		if (count >= maxErrorCount){
+			// 保留验证码获取时间，维持获取验证码的频率限制
+			clearRegValidCodeCache(false);
+			return renderResult(Global.FALSE, text("验证码错误次数过多，请重新获取验证码！"));
+		}
+		if (!(validCode != null && validCode.equalsIgnoreCase(regValidCode) && !isTimeout)){
+			UserUtils.putCache("regValidCodeErrorCount", count + 1);
+			if (count + 1 >= maxErrorCount){
+				// 保留验证码获取时间，维持获取验证码的频率限制
+				clearRegValidCodeCache(false);
+				return renderResult(Global.FALSE, text("验证码错误次数过多，验证码已失效，请重新获取验证码！"));
+			}
 			return renderResult(Global.FALSE, text("验证码不正确或已失效，请重新获取验证码！"));
 		}
 
@@ -550,15 +607,28 @@ public class AccountController extends BaseController{
 		userService.save(u);
 		
 		// 注册用户后，清理缓存
+		clearRegValidCodeCache(true);
+	
+		return renderResult(Global.TRUE, text("恭喜你，您的账号 {0} 注册成功！", u.getLoginCode()));
+	}
+
+	/**
+	 * 清理注册验证码相关缓存
+	 * @param isClearLastDate 是否同时清理验证码获取时间（清理后重新获取验证码不再受频率限制）
+	 */
+	private void clearRegValidCodeCache(boolean isClearLastDate) {
 		UserUtils.removeCache("regCorpCode");
 		UserUtils.removeCache("regCorpName");
 		UserUtils.removeCache("regUserType");
 		UserUtils.removeCache("regLoginCode");
 		UserUtils.removeCache("regUserName");
+		UserUtils.removeCache("regEmail");
+		UserUtils.removeCache("regMobile");
 		UserUtils.removeCache("regValidCode");
-		UserUtils.removeCache("regLastDate");
-	
-		return renderResult(Global.TRUE, text("恭喜你，您的账号 {0} 注册成功！", u.getLoginCode()));
+		UserUtils.removeCache("regValidCodeErrorCount");
+		if (isClearLastDate){
+			UserUtils.removeCache("regLastDate");
+		}
 	}
 	
 	/**
