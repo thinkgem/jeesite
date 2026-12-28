@@ -60,7 +60,7 @@
 		<logstash-logback.version>9.0</logstash-logback.version>
 
 		<!-- jeesite-web-vue -->
-		<jeesite-vue-dist.version>5.20.0-SNAPSHOT</jeesite-vue-dist.version>
+		<jeesite-vue-dist.version>5.20.1-SNAPSHOT</jeesite-vue-dist.version>
 
 		<!-- JDBC driver for your db version -->
 		<!--<mysql.version>9.3.0</mysql.version>-->
