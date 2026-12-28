@@ -573,6 +573,12 @@
     flex: 1 0 auto;
   }
 
+  // 表格直接作为侧栏布局内容列时，父级 ant-layout 高度为 auto，height: 100% 会算出 0 高度，改由 flex 撑满
+  [data-jeesite-css-height-boundary] .ant-layout-content:has(> .jeesite-basic-table--css-full-height) {
+    height: auto;
+    flex: 1 0 auto;
+  }
+
   // CSS 全高表格所在的高度边界向下传递高度，表格自身负责撑满
   .jeesite-layout-content:has(> div > .jeesite-basic-table--css-full-height),
   [data-jeesite-css-height-boundary]:has(> .jeesite-basic-table--css-full-height),
