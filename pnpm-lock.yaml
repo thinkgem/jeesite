@@ -142,8 +142,8 @@ importers:
   packages/ai:
     dependencies:
       '@jeesite/framework-ai':
-        specifier: 5.20.0-rel.1
-        version: 5.20.0-rel.1(vue@3.5.43(typescript@6.0.3))
+        specifier: 5.20.1-rel.1
+        version: 5.20.1-rel.1(vue@3.5.43(typescript@6.0.3))
       qs:
         specifier: 6.16.2
         version: 6.16.2
@@ -213,8 +213,8 @@ importers:
         specifier: 6.43.8
         version: 6.43.8
       '@jeesite/framework-core':
-        specifier: 5.20.0-rel.1
-        version: 5.20.0-rel.1(vue@3.5.43(typescript@6.0.3))
+        specifier: 5.20.1-rel.1
+        version: 5.20.1-rel.1(vue@3.5.43(typescript@6.0.3))
       '@uppy/core':
         specifier: 2.1.5
         version: 2.1.5
@@ -319,8 +319,8 @@ importers:
   packages/dbm:
     dependencies:
       '@jeesite/framework-dbm':
-        specifier: 5.20.0-rel.1
-        version: 5.20.0-rel.1(vue@3.5.43(typescript@6.0.3))
+        specifier: 5.20.1-rel.1
+        version: 5.20.1-rel.1(vue@3.5.43(typescript@6.0.3))
       qs:
         specifier: 6.16.2
         version: 6.16.2
@@ -332,8 +332,8 @@ importers:
   packages/dfm:
     dependencies:
       '@jeesite/framework-dfm':
-        specifier: 5.20.0-rel.1
-        version: 5.20.0-rel.1(@types/sortablejs@1.15.9)(supports-color@10.2.2)(vue@3.5.43(typescript@6.0.3))
+        specifier: 5.20.1-rel.1
+        version: 5.20.1-rel.1(@types/sortablejs@1.15.9)(supports-color@10.2.2)(vue@3.5.43(typescript@6.0.3))
       qs:
         specifier: 6.16.2
         version: 6.16.2
@@ -1407,49 +1407,33 @@ packages:
   '@iconify/utils@3.1.7':
     resolution: {integrity: sha512-JZHlwdID+dy+lTgbYC8NEC4zeugqeYsc6jewvzb4c58kHauJn+X7rNwQjxz5p2qSjqaEeQoLkCIQ9v/H4PK0/w==}
 
-  '@intlify/core-base@11.4.13':
-    resolution: {integrity: sha512-3qGv1/j0fl6ZSeehGaznE78A4i3hCaOeOyDh7jq7SV6ch/XGoy96xIrYuALTV3xhIqj2rktsIKcwlLZ3CbOhkA==}
-    engines: {node: '>= 22'}
-
   '@intlify/core-base@11.4.29':
     resolution: {integrity: sha512-mTVDh0A8MueGyEaYClO2Edk8FD6V/K/ATpUbDcICj+d1EJMMjVhD8vPSGvGBkbT4yU006BS0brUzHqH+KZMPNA==}
-    engines: {node: '>= 22'}
-
-  '@intlify/devtools-types@11.4.13':
-    resolution: {integrity: sha512-f38d2yvjNc1/c+BnTLsxTB0729clTtyy7kTxHu4FFlvI6FpmBOp7b9sLYtsKJpXSZ70kIEexvNwDSzLkIlYnlQ==}
     engines: {node: '>= 22'}
 
   '@intlify/devtools-types@11.4.29':
     resolution: {integrity: sha512-93Uijm7EEqstbWZi6l/JY4/p2OcZRFWFYyhWSeP0xQTniNGaM7qxz6VBNQq0VI1kdh7qpivw/bjD9wmYAAwECA==}
     engines: {node: '>= 22'}
 
-  '@intlify/message-compiler@11.4.13':
-    resolution: {integrity: sha512-cjKsDeWUD/i3mj0QtC8hydLCFP5mgZtTU1xZZaN9/O3FG94EXc0rTbecYpifglp26rpoJoIjSlW137VejLKsZw==}
-    engines: {node: '>= 22'}
-
   '@intlify/message-compiler@11.4.29':
     resolution: {integrity: sha512-BMTdf0GF4pqjqfyjWbJCP5SqzjYMy0XEjXgWYt6jboihuAU+RF0ZoUFWSYwsbeLBDPxVSM54w5PEVhHZGvcPVA==}
-    engines: {node: '>= 22'}
-
-  '@intlify/shared@11.4.13':
-    resolution: {integrity: sha512-ZjcNgEED1FtTCFb+ohWBdR21k5kvleKtM9peobQtLB83mNIfEhJK86dEbhfk+OcUrybrEbc4eDeE9UbFUVHsjQ==}
     engines: {node: '>= 22'}
 
   '@intlify/shared@11.4.29':
     resolution: {integrity: sha512-pEwiLJe6Toh/XL3i+wShojmqFq24y8nSLcMe5pI49vr+oJXu16lnHqyOzBuJQeRwl6iTJ5j0fkluSCV5n/Vtiw==}
     engines: {node: '>= 22'}
 
-  '@jeesite/framework-ai@5.20.0-rel.1':
-    resolution: {integrity: sha512-4mRKGS5l9JxJtnU2vechU6lY40KOPx9pqj5vQVlCa9L+Rab3pUTFLE0wTIIVTBb7Nr47imcj780rKIV0dHlYSg==}
+  '@jeesite/framework-ai@5.20.1-rel.1':
+    resolution: {integrity: sha512-5F/SsfEyfANv2i1rQSeH1/YOt5j+ynObhCMrf8oXS7gFX+NMRMHZJOjlRCbyiW6Nc+x/0EgKwqokXUm1ipaX8A==}
 
-  '@jeesite/framework-core@5.20.0-rel.1':
-    resolution: {integrity: sha512-iaTnByYks4KWxiduAawA0g1efOTnF59ejf8syHKJfHdlwQYI5TNTG1D5hCsdYLugLpQW7dYZU8KmL0aK051qhQ==}
+  '@jeesite/framework-core@5.20.1-rel.1':
+    resolution: {integrity: sha512-+cERA0snwwTsj69d51A1CoUv1jgwZzllyoGlklpRsmD5cLoF1qWctDOZ3DRp8GuUbba3pNm4OEPhCpHfU0aWkQ==}
 
-  '@jeesite/framework-dbm@5.20.0-rel.1':
-    resolution: {integrity: sha512-2lGsAe/e6Zqqj4JbeTeubdo4yME7AQ1JWM7V0N03DE18x4hwnWlrv8UwD3I2FG1yvRu73EKKB69e5UYMLZ9jHg==}
+  '@jeesite/framework-dbm@5.20.1-rel.1':
+    resolution: {integrity: sha512-pDCFhxOnulXOLJ34KSEpMlub7P0T5FA8EmWp0wjWYsp0V+a/q14wFTdSeuCRJHRy+7hxcLuyaktUHeSGVlp6Vw==}
 
-  '@jeesite/framework-dfm@5.20.0-rel.1':
-    resolution: {integrity: sha512-ZrI5Z9R/GIUCNvZwTJrkqDwpEOCAKjSpOEdHVVRhEndUYw/iTLujIJiIQ8jHOhHnQ/6qLv0NkPeMwERPUX4/rQ==}
+  '@jeesite/framework-dfm@5.20.1-rel.1':
+    resolution: {integrity: sha512-kRsvkST1U9l7ABRhWThUmpjHQSFH4nEWnOXKBZBoRVOQqhaYPtsr0rE9ZeD4cTljl6dRZaDdmx8j/waVQZ/XQg==}
 
   '@jridgewell/gen-mapping@0.3.12':
     resolution: {integrity: sha512-OuLGC46TjB5BbN1dH8JULVVZY4WTdkF7tV9Ys6wLL1rubZnCMstOhNHueU5bLCrnRuDhKPDM4g6sw4Bel5Gzqg==}
@@ -5078,12 +5062,6 @@ packages:
       '@vue/composition-api':
         optional: true
 
-  vue-i18n@11.4.13:
-    resolution: {integrity: sha512-2G7LC9XcdZ0IljFib7lKGHNiBBOTv6HO+2bnBaOiQgDYZ+uUnqSpuED5DbBo1t7su50o/WRGn+ZfDQTGd26xEw==}
-    engines: {node: '>= 22'}
-    peerDependencies:
-      vue: ^3.0.0
-
   vue-i18n@11.4.29:
     resolution: {integrity: sha512-uxTgc7/SgCEcYtFY7EY4Zi0doGB+Y9Al7OUw4fRFsRici8DH0oy7XW3cxevrGxPFd7joGTk3SGU3qJnu3+G39w==}
     engines: {node: '>= 22'}
@@ -6321,43 +6299,25 @@ snapshots:
       '@iconify/types': 2.0.0
       import-meta-resolve: 4.2.0
 
-  '@intlify/core-base@11.4.13':
-    dependencies:
-      '@intlify/devtools-types': 11.4.13
-      '@intlify/message-compiler': 11.4.13
-      '@intlify/shared': 11.4.13
-
   '@intlify/core-base@11.4.29':
     dependencies:
       '@intlify/devtools-types': 11.4.29
       '@intlify/message-compiler': 11.4.29
       '@intlify/shared': 11.4.29
 
-  '@intlify/devtools-types@11.4.13':
-    dependencies:
-      '@intlify/core-base': 11.4.13
-      '@intlify/shared': 11.4.13
-
   '@intlify/devtools-types@11.4.29':
     dependencies:
       '@intlify/core-base': 11.4.29
       '@intlify/shared': 11.4.29
-
-  '@intlify/message-compiler@11.4.13':
-    dependencies:
-      '@intlify/shared': 11.4.13
-      source-map-js: 1.2.4
 
   '@intlify/message-compiler@11.4.29':
     dependencies:
       '@intlify/shared': 11.4.29
       source-map-js: 1.2.4
 
-  '@intlify/shared@11.4.13': {}
-
   '@intlify/shared@11.4.29': {}
 
-  '@jeesite/framework-ai@5.20.0-rel.1(vue@3.5.43(typescript@6.0.3))':
+  '@jeesite/framework-ai@5.20.1-rel.1(vue@3.5.43(typescript@6.0.3))':
     dependencies:
       '@traptitech/markdown-it-katex': 3.6.0
       '@vueuse/core': 14.4.0(vue@3.5.43(typescript@6.0.3))
@@ -6366,28 +6326,28 @@ snapshots:
       markdown-it: 14.2.0
       markdown-it-link-attributes: 4.0.1
       qs: 6.16.2
-      vue-i18n: 11.4.13(vue@3.5.43(typescript@6.0.3))
+      vue-i18n: 11.4.29(vue@3.5.43(typescript@6.0.3))
       vue-types: 7.0.0(vue@3.5.43(typescript@6.0.3))
     transitivePeerDependencies:
       - vue
 
-  '@jeesite/framework-core@5.20.0-rel.1(vue@3.5.43(typescript@6.0.3))':
+  '@jeesite/framework-core@5.20.1-rel.1(vue@3.5.43(typescript@6.0.3))':
     dependencies:
       qs: 6.16.2
-      vue-i18n: 11.4.13(vue@3.5.43(typescript@6.0.3))
+      vue-i18n: 11.4.29(vue@3.5.43(typescript@6.0.3))
       vue-types: 7.0.0(vue@3.5.43(typescript@6.0.3))
     transitivePeerDependencies:
       - vue
 
-  '@jeesite/framework-dbm@5.20.0-rel.1(vue@3.5.43(typescript@6.0.3))':
+  '@jeesite/framework-dbm@5.20.1-rel.1(vue@3.5.43(typescript@6.0.3))':
     dependencies:
       qs: 6.16.2
-      vue-i18n: 11.4.13(vue@3.5.43(typescript@6.0.3))
+      vue-i18n: 11.4.29(vue@3.5.43(typescript@6.0.3))
       vue-types: 7.0.0(vue@3.5.43(typescript@6.0.3))
     transitivePeerDependencies:
       - vue
 
-  '@jeesite/framework-dfm@5.20.0-rel.1(@types/sortablejs@1.15.9)(supports-color@10.2.2)(vue@3.5.43(typescript@6.0.3))':
+  '@jeesite/framework-dfm@5.20.1-rel.1(@types/sortablejs@1.15.9)(supports-color@10.2.2)(vue@3.5.43(typescript@6.0.3))':
     dependencies:
       '@vueuse/core': 14.4.0(vue@3.5.43(typescript@6.0.3))
       dayjs: 1.11.23
@@ -6396,7 +6356,7 @@ snapshots:
       lodash-es: 4.18.1
       monaco-editor: 0.55.1
       vue-draggable-plus: 0.6.1(@types/sortablejs@1.15.9)
-      vue-i18n: 11.4.13(vue@3.5.43(typescript@6.0.3))
+      vue-i18n: 11.4.29(vue@3.5.43(typescript@6.0.3))
       vue-types: 7.0.0(vue@3.5.43(typescript@6.0.3))
       vuedraggable: 4.1.0(vue@3.5.43(typescript@6.0.3))
     transitivePeerDependencies:
@@ -10039,14 +9999,6 @@ snapshots:
   vue-draggable-plus@0.6.1(@types/sortablejs@1.15.9):
     dependencies:
       '@types/sortablejs': 1.15.9
-
-  vue-i18n@11.4.13(vue@3.5.43(typescript@6.0.3)):
-    dependencies:
-      '@intlify/core-base': 11.4.13
-      '@intlify/devtools-types': 11.4.13
-      '@intlify/shared': 11.4.13
-      '@vue/devtools-api': 6.5.0
-      vue: 3.5.43(typescript@6.0.3)
 
   vue-i18n@11.4.29(vue@3.5.43(typescript@6.0.3)):
     dependencies:

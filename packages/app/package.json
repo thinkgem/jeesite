@@ -1,6 +1,6 @@
 {
   "name": "@jeesite/app",
-  "version": "5.20.1-dev",
+  "version": "5.20.1",
   "private": true,
   "type": "module",
   "scripts": {
