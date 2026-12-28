@@ -49,7 +49,7 @@ public class AiAgentVectorService extends CrudService<AiAgentVectorDao, AiAgentV
 		}
 		dao.executeBatch(batchDao -> {
 			deleteByAgentId(agentId);
-			for (String vectorBizType : StringUtils.splitComma(vectorBizTypes)) {
+			for (String vectorBizType : StringUtils.splitComma(StringUtils.defaultIfBlank(vectorBizTypes, ""))) {
 				String bizType = StringUtils.trimToNull(vectorBizType);
 				if (bizType != null) {
 					dao.insert(new AiAgentVector(agentId, bizType));

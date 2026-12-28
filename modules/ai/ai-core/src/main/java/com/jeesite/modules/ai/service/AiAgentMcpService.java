@@ -49,7 +49,7 @@ public class AiAgentMcpService extends CrudService<AiAgentMcpDao, AiAgentMcp> {
 		}
 		dao.executeBatch(batchDao -> {
 			deleteByAgentId(agentId);
-			for (String mcpCode : StringUtils.splitComma(mcpCodes)) {
+			for (String mcpCode : StringUtils.splitComma(StringUtils.defaultIfBlank(mcpCodes, ""))) {
 				String code = StringUtils.trimToNull(mcpCode);
 				if (code != null) {
 					dao.insert(new AiAgentMcp(agentId, code));

@@ -49,7 +49,7 @@ public class AiAgentToolService extends CrudService<AiAgentToolDao, AiAgentTool>
 		}
 		dao.executeBatch(batchDao -> {
 			deleteByAgentId(agentId);
-			for (String toolCode : StringUtils.splitComma(toolCodes)) {
+			for (String toolCode : StringUtils.splitComma(StringUtils.defaultIfBlank(toolCodes, ""))) {
 				String code = StringUtils.trimToNull(toolCode);
 				if (code != null) {
 					dao.insert(new AiAgentTool(agentId, code));
