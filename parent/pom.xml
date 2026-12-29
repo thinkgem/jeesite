@@ -6,13 +6,13 @@
 	<parent>
 		<groupId>org.springframework.boot</groupId>
 		<artifactId>spring-boot-starter-parent</artifactId>
-		<version>4.1.4</version>
+		<version>4.2.1</version>
 		<relativePath />
 	</parent>
 
 	<groupId>com.jeesite</groupId>
 	<artifactId>jeesite-parent</artifactId>
-	<version>5.20.1.springboot4-SNAPSHOT</version>
+	<version>5.21.0.springboot4-SNAPSHOT</version>
 	<packaging>pom</packaging>
 
 	<name>JeeSite Parent</name>
@@ -56,7 +56,7 @@
 		<shiro.version>3.0.1</shiro.version>
 		<swagger3.version>2.2.55</swagger3.version>
 		<quartz.version>2.5.2</quartz.version>
-		<logback.version>1.6.5</logback.version>
+		<logback.version>1.6.6</logback.version>
 		<logstash-logback.version>9.0</logstash-logback.version>
 
 		<!-- jeesite-web-vue -->

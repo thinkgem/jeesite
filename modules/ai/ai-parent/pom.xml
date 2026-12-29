@@ -6,7 +6,7 @@
 	<parent>
 		<groupId>com.jeesite</groupId>
 		<artifactId>jeesite-parent</artifactId>
-		<version>5.20.1.springboot4-SNAPSHOT</version>
+		<version>5.21.0.springboot4-SNAPSHOT</version>
 		<relativePath>../../../parent/pom.xml</relativePath>
 	</parent>
 
@@ -19,7 +19,7 @@
 
 	<properties>
 
-		<spring-ai.version>2.0.3</spring-ai.version>
+		<spring-ai.version>2.1.1</spring-ai.version>
 
 		<flexmark.version>0.64.8</flexmark.version>
 		<tika.version>3.3.0</tika.version>
