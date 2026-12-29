@@ -1,13 +1,24 @@
 <template>
-  <ul :class="getClass">
+  <ul ref="menuRef" :class="getClass">
+    <li class="jeesite-menu-slider-indicator" :style="indicatorStyle" aria-hidden="true"></li>
     <slot></slot>
   </ul>
 </template>
 
 <script lang="ts" setup name="Menu">
-  import type { PropType } from 'vue';
+  import type { PropType, CSSProperties } from 'vue';
   import type { SubMenuProvider } from './types';
-  import { ref, computed, onMounted, watchEffect, watch, nextTick, getCurrentInstance, provide } from 'vue';
+  import {
+    ref,
+    computed,
+    onMounted,
+    onBeforeUnmount,
+    watchEffect,
+    watch,
+    nextTick,
+    getCurrentInstance,
+    provide,
+  } from 'vue';
 
   import { propTypes } from '@jeesite/core/utils/propTypes';
   import { createSimpleRootMenuContext } from './useSimpleMenuContext';
@@ -52,11 +63,90 @@
       'jeesite-menu',
       `jeesite-menu-${theme}`,
       'jeesite-menu-vertical',
+      'jeesite-menu-slider-enabled',
       {
         ['jeesite-menu-collapse']: props.collapse,
       },
     ];
   });
+
+  const menuRef = ref<HTMLUListElement | null>(null);
+  const indicatorStyle = ref<CSSProperties>({ opacity: 0, transform: 'translate3d(0, 0, 0)' });
+  let indicatorReady = false;
+  let rafId = 0;
+  let trackingUntil = 0;
+  let resizeObserver: ResizeObserver | null = null;
+
+  // 滑动指示器跟随当前选中的叶子菜单项，折叠态回退到可见的激活父级菜单
+  function updateIndicator() {
+    const menu = menuRef.value;
+    if (!menu) return;
+    const target = findIndicatorTarget(menu);
+    if (!target) {
+      indicatorStyle.value = { ...indicatorStyle.value, opacity: 0 };
+      return;
+    }
+    const menuRect = menu.getBoundingClientRect();
+    const targetRect = target.getBoundingClientRect();
+    const style: CSSProperties = {
+      opacity: 1,
+      width: `${targetRect.width - 4}px`,
+      height: `${targetRect.height}px`,
+      transform: `translate3d(${targetRect.left - menuRect.left}px, ${targetRect.top - menuRect.top}px, 0)`,
+    };
+    // 首次定位直接落位，避免从左上角滑入
+    if (!indicatorReady) {
+      indicatorReady = true;
+      indicatorStyle.value = { ...style, transition: 'none' };
+      requestAnimationFrame(() => {
+        indicatorStyle.value = style;
+      });
+    } else {
+      indicatorStyle.value = style;
+    }
+  }
+
+  function findIndicatorTarget(menu: HTMLUListElement): HTMLElement | null {
+    const leaf = menu.querySelector<HTMLElement>('li.jeesite-menu-item-active:not(.jeesite-menu-submenu)');
+    if (leaf && isVisible(leaf, menu)) return leaf;
+    // 侧边栏折叠后，叶子项随子菜单隐藏，指示回退到当前激活的一级父级菜单
+    if (!menu.classList.contains('jeesite-menu-collapse')) return null;
+    const parent =
+      menu.querySelector<HTMLElement>(':scope > li.jeesite-menu-item-active.jeesite-menu-submenu') ||
+      menu.querySelector<HTMLElement>(
+        ':scope > li.jeesite-menu-submenu > .jeesite-menu-submenu-title.jeesite-menu-submenu-active',
+      )?.parentElement;
+    return parent && isVisible(parent, menu) ? parent : null;
+  }
+
+  function isVisible(el: HTMLElement, menu: HTMLUListElement): boolean {
+    let parent: HTMLElement | null = el;
+    while (parent && parent !== menu) {
+      if (getComputedStyle(parent).display === 'none' || parent.style.height === '0px') return false;
+      parent = parent.parentElement;
+    }
+    return true;
+  }
+
+  function scheduleUpdate() {
+    cancelAnimationFrame(rafId);
+    updateIndicator();
+    // 子菜单展开/收起动画期间短暂跟随，动画结束后立即停止
+    trackingUntil = performance.now() + 180;
+    const tick = () => {
+      updateIndicator();
+      if (performance.now() < trackingUntil) {
+        rafId = requestAnimationFrame(tick);
+      }
+    };
+    rafId = requestAnimationFrame(tick);
+  }
+
+  watch(
+    () => [props.activeName, props.openNames, props.activeSubMenuNames, props.collapse, props.theme],
+    () => nextTick(scheduleUpdate),
+    { deep: true, flush: 'post' },
+  );
 
   watchEffect(() => {
     openedNames.value = props.openNames;
@@ -114,7 +204,21 @@
     props: props as any,
   });
 
+  onBeforeUnmount(() => {
+    cancelAnimationFrame(rafId);
+    resizeObserver?.disconnect();
+    rootMenuEmitter.clear();
+  });
+
   onMounted(() => {
+    scheduleUpdate();
+    if (menuRef.value && typeof ResizeObserver !== 'undefined') {
+      resizeObserver = new ResizeObserver(() => scheduleUpdate());
+      resizeObserver.observe(menuRef.value);
+    }
+    rootMenuEmitter.on('on-update-opened', () => nextTick(scheduleUpdate));
+    rootMenuEmitter.on('on-update-active-name:submenu', () => nextTick(scheduleUpdate));
+    rootMenuEmitter.on('open-name-change', () => nextTick(scheduleUpdate));
     openedNames.value = !props.collapse ? [...props.openNames] : [];
     updateOpened();
     rootMenuEmitter.on('on-menu-item-select', ({ name, item }) => {

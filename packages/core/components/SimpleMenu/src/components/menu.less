@@ -21,7 +21,16 @@
 }
 
 .ant-popover .@{menu-prefix-cls}-popover {
-  padding: 3px;
+  padding: 6px;
+  // border-radius: 10px;
+  overflow: hidden;
+  // 弹出容器默认白色背景会在深色菜单外形成白边，按菜单主题同步背景色
+  background-color: #fff;
+
+  &:has(.@{menu-prefix-cls}-dark) {
+    // 与菜单项底色区分，使 3px 内边距在深色下可见
+    background-color: @sider-dark-darken-bg-color;
+  }
 
   .ant-popover-arrow {
     display: none;
@@ -66,11 +75,13 @@
         &:hover {
           color: #fff;
           background-color: fade(@primary-color, 80);
+          border-radius: 10px;
         }
 
         &-selected {
           color: #fff;
           background-color: fade(@primary-color, 85);
+          border-radius: 10px;
         }
       }
     }
@@ -83,6 +94,7 @@
         &:hover {
           color: @primary-color;
           background-color: fade(@primary-color, 5);
+          border-radius: 10px;
         }
 
         &-selected {
@@ -116,7 +128,7 @@
 
     &-light {
       background-color: #fff;
-      padding: 5px; // 2
+      // padding: 5px; // 2
 
       .@{menu-prefix-cls}-submenu-active {
         color: @primary-color !important;
@@ -341,6 +353,89 @@
         .@{menu-prefix-cls}-submenu-title {
           background-color: transparent;
         }
+      }
+    }
+  }
+}
+
+// 鼠标悬停时侧边栏菜单图标轻微放大（主菜单与弹出菜单均生效）
+.@{menu-prefix-cls} {
+  &-item .jeesite-icon,
+  &-submenu-title .jeesite-icon {
+    transition: transform 0.2s ease;
+  }
+
+  &-item:hover .jeesite-icon:not(.@{menu-prefix-cls}-submenu-title-icon),
+  &-submenu-title:hover .jeesite-icon:not(.@{menu-prefix-cls}-submenu-title-icon) {
+    transform: scale(1.15);
+  }
+}
+
+// 滑动式选中效果：由根菜单统一绘制并平滑滑动，取消菜单项自身的静态选中背景
+.@{menu-prefix-cls}-slider-enabled {
+  .@{menu-prefix-cls}-item-active,
+  .@{menu-prefix-cls}-submenu-active,
+  .@{menu-prefix-cls}-submenu-active-border {
+    background-color: transparent !important;
+  }
+
+  .@{menu-prefix-cls}-submenu-title {
+    position: relative;
+    z-index: 1;
+  }
+
+  .@{menu-prefix-cls}-slider-indicator {
+    position: absolute;
+    z-index: 0;
+    top: 0;
+    left: 2px;
+    pointer-events: none;
+    opacity: 0;
+    background-color: fade(@primary-color, 10);
+    border-radius: 10px;
+    transform: translate3d(0, 0, 0);
+    transition:
+      transform 0.15s @ease-out,
+      width 0.15s @ease-out,
+      height 0.15s @ease-out,
+      opacity 0.1s @ease-out;
+
+    &::before {
+      position: absolute;
+      z-index: 1;
+      top: 50%;
+      left: 0;
+      width: 3px;
+      height: 45%;
+      background-color: @primary-color;
+      border-radius: 0 3px 3px 0;
+      transform: translateY(-50%);
+      content: '';
+    }
+  }
+
+  &.@{menu-prefix-cls}-dark {
+    // 深色主题原选中背景带 !important 且带 [data-theme="dark"] 前缀，需同等覆盖，否则会挡住指示器白色线条
+    &.@{menu-prefix-cls}-vertical {
+      .@{menu-prefix-cls}-item-active:not(.@{menu-prefix-cls}-submenu),
+      .@{menu-prefix-cls}-submenu-title-active:not(.@{menu-prefix-cls}-submenu),
+      .@{menu-prefix-cls}-submenu-active {
+        background-color: transparent !important;
+      }
+    }
+
+    &.@{menu-prefix-cls}-vertical.@{menu-prefix-cls}-collapse {
+      > li.@{menu-prefix-cls}-item-active,
+      .@{menu-prefix-cls}-submenu-active {
+        background-color: transparent !important;
+      }
+    }
+
+    .@{menu-prefix-cls}-slider-indicator {
+      background-color: fade(@primary-color, 85);
+
+      &::before {
+        background-color: #fff;
       }
     }
   }
