@@ -319,9 +319,8 @@
             display: flex;
             flex-direction: column;
 
+            // 高度由 flex 分配，但保持块级布局，避免长内容抽屉的子项被 flex 压缩
             > .scrollbar__view {
-              display: flex;
-              flex-direction: column;
               flex: 1 1 0;
               min-height: 0;
               margin: 16px 16px 5px;
