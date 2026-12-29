@@ -1,7 +1,7 @@
 import type { Menu as MenuType } from '@jeesite/core/router/types';
 import type { MenuState } from './types';
 
-import { computed, Ref, toRaw } from 'vue';
+import { computed, Ref, toRaw, watch } from 'vue';
 
 import { unref } from 'vue';
 import { uniq } from 'lodash-es';
@@ -18,7 +18,9 @@ export function useOpenKeys(
   collapse: Ref<boolean>,
 ) {
   const debounceSetOpenKeys = useDebounceFn(setOpenKeys, 50);
+  let lastPath = '';
   async function setOpenKeys(path: string) {
+    lastPath = path;
     const native = true; //!mixSider.value;
     useTimeoutFn(
       () => {
@@ -50,13 +52,25 @@ export function useOpenKeys(
             menuState.openNames = keys;
           }
         }
-        menuState.activeSubMenuNames = menuState.openNames;
+        // 折叠态 openNames 恒为空，需用当前路由的父级链标记激活父级菜单
+        menuState.activeSubMenuNames = unref(collapse) ? keys : menuState.openNames;
         // console.log('SidebarMenu.setOpenKeys', path, menuState.openNames);
       },
       30,
       native,
     );
   }
+
+  // 页面刷新时菜单数据异步加载，加载完成后按最近路由重算激活父级
+  watch(
+    menus,
+    (list) => {
+      if (list?.length && lastPath) {
+        debounceSetOpenKeys(lastPath);
+      }
+    },
+    { flush: 'post' },
+  );
 
   const getOpenKeys = computed(() => {
     return menuState.openNames;
