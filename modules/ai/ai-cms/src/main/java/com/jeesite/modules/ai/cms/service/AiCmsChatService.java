@@ -28,9 +28,7 @@ import com.jeesite.modules.sys.service.AreaService;
 import com.jeesite.modules.sys.utils.UserUtils;
 import jakarta.servlet.http.HttpServletRequest;
 import org.springframework.ai.chat.client.ChatClient;
-import org.springframework.ai.chat.client.advisor.MessageChatMemoryAdvisor;
 import org.springframework.ai.chat.client.advisor.vectorstore.QuestionAnswerAdvisor;
-import org.springframework.ai.chat.memory.ChatMemory;
 import org.springframework.ai.chat.messages.AssistantMessage;
 import org.springframework.ai.chat.messages.Message;
 import org.springframework.ai.chat.messages.SystemMessage;
@@ -42,6 +40,9 @@ import org.springframework.ai.content.Media;
 import org.springframework.ai.converter.AbstractMessageOutputConverter;
 import org.springframework.ai.converter.BeanOutputConverter;
 import org.springframework.ai.converter.MapOutputConverter;
+import org.springframework.ai.session.EventFilter;
+import org.springframework.ai.session.SessionService;
+import org.springframework.ai.session.advisor.SessionAdvisors;
 import org.springframework.ai.vectorstore.SearchRequest;
 import org.springframework.ai.vectorstore.VectorStore;
 import org.springframework.beans.factory.ObjectProvider;
@@ -84,21 +85,21 @@ public class AiCmsChatService extends BaseService {
 	private static final String USAGE = "usage";
 
 	private final ChatClient chatClient;
-	private final ChatMemory chatMemory;
-	private final CacheChatMemoryRepository chatMemoryRepository;
+	private final SessionService sessionService;
+	private final CacheSessionRepository cacheSessionRepository;
 	private final VectorStore vectorStore;
 	private final AiCmsProperties properties;
 	private final AiRetryUtils aiRetryUtils;
 
 	public AiCmsChatService(ChatClient chatClient,
-							ChatMemory chatMemory,
-							CacheChatMemoryRepository chatMemoryRepository,
+							SessionService sessionService,
+							CacheSessionRepository cacheSessionRepository,
 							ObjectProvider<VectorStore> vectorStore,
 							AiCmsProperties properties,
 							AiRetryUtils aiRetryUtils) {
 		this.chatClient = chatClient;
-		this.chatMemory = chatMemory;
-		this.chatMemoryRepository = chatMemoryRepository;
+		this.sessionService = sessionService;
+		this.cacheSessionRepository = cacheSessionRepository;
 		this.vectorStore = vectorStore.getIfAvailable();
 		this.properties = properties;
 		this.aiRetryUtils = aiRetryUtils;
@@ -113,7 +114,7 @@ public class AiCmsChatService extends BaseService {
 			return List.of();
 		}
 		checkConversationPermi(conversationId);
-        return chatMemory.get(conversationId);
+        return cacheSessionRepository.getChatMessages(conversationId);
 	}
 
 	private static String getChatCacheKey() {
@@ -134,7 +135,7 @@ public class AiCmsChatService extends BaseService {
 	 */
 	public Map<String, Object> saveChatConversation(String conversationId, String title) {
 		if (StringUtils.isBlank(conversationId)) {
-			conversationId = CacheChatMemoryRepository.genUserConversationId();
+			conversationId = CacheSessionRepository.genUserConversationId();
 		}
 		checkConversationPermi(conversationId);
 		if (StringUtils.isBlank(title)) {
@@ -167,7 +168,7 @@ public class AiCmsChatService extends BaseService {
 		Map<String, Map<String, Object>> cache = getChatCacheMap();
 		cache.remove(conversationId);
 		CacheUtils.put(CMS_CHAT_CACHE, getChatCacheKey(), cache);
-		chatMemory.clear(conversationId);
+		sessionService.delete(conversationId);
 	}
 
 	/**
@@ -196,8 +197,10 @@ public class AiCmsChatService extends BaseService {
 		}
 		UserMessage userMessage = UserMessage.builder().text(text).media(media).build();
 		ChatClient.ChatClientRequestSpec spec = chatClient.prompt().messages(userMessage)
-				.advisors(a -> a.param(ChatMemory.CONVERSATION_ID, conversationId))
-				.advisors(MessageChatMemoryAdvisor.builder(chatMemory).build())
+				.advisors(SessionAdvisors.session(conversationId))
+				.advisors(SessionAdvisors.builder(sessionService)
+						.memory(m -> m.eventFilter(EventFilter.active().toBuilder().lastN(1024).build()))
+						.build())
 				// 开启 OpenAI 流式用量统计（stream_options.include_usage），确保尾块携带 usage；
 				// 非 OpenAI 系 provider 会忽略该专有字段，不影响其他模型调用
 				.options(org.springframework.ai.openai.OpenAiChatOptions.builder().streamUsage(true));
@@ -250,14 +253,14 @@ public class AiCmsChatService extends BaseService {
 				if (signalType != SignalType.ON_COMPLETE) {
 					AssistantMessage assistantMessage = (AssistantMessage)request.getAttribute(ASSISTANT_MESSAGE);
 					if (assistantMessage != null) {
-						chatMemory.add(conversationId, assistantMessage);
-					} else if (signalType == SignalType.CANCEL) {
-						chatMemory.add(conversationId, new AssistantMessage(text("暂无消息，你已主动停止响应。")));
-					}
-				} else {
-					// 正常结束时由 MessageChatMemoryAdvisor 写入会话，但其 metadata 为 last-wins 合并，
-					// Ollama 等增量下发的思考字段会丢失；这里回填完整思考内容与用量统计，保证历史消息可回显
-					chatMemoryRepository.fillLastAssistantMetadata(conversationId,
+					sessionService.appendMessage(conversationId, assistantMessage);
+				} else if (signalType == SignalType.CANCEL) {
+					sessionService.appendMessage(conversationId, new AssistantMessage(text("暂无消息，你已主动停止响应。")));
+				}
+			} else {
+				// 正常结束时由 SessionMemoryAdvisor 写入会话，但其 metadata 为 last-wins 合并，
+				// Ollama 等增量下发的思考字段会丢失；这里回填完整思考内容与用量统计，保证历史消息可回显
+				cacheSessionRepository.fillLastAssistantMetadata(conversationId,
 							(String) request.getAttribute(REASONING_CONTENT),
 							(AiChatCompletion.Usage) request.getAttribute(USAGE));
 				}
@@ -272,7 +275,7 @@ public class AiCmsChatService extends BaseService {
 					}
 				}
 				AssistantMessage assistantMessage = new AssistantMessage(errorMessage);
-				chatMemory.add(conversationId, assistantMessage);
+				sessionService.appendMessage(conversationId, assistantMessage);
 				logger.error("Error message: {}", errorMessage);
 				return Flux.just(ChatResponse.builder()
 						.generations(List.of(new Generation(assistantMessage)))
@@ -287,7 +290,7 @@ public class AiCmsChatService extends BaseService {
 	 * @author ThinkGem
 	 */
 	public static void checkConversationPermi(String conversationId) {
-		if (!CacheChatMemoryRepository.checkPermiByConversationId(conversationId)) {
+		if (!CacheSessionRepository.checkPermiByConversationId(conversationId)) {
 			throw new ServiceException("越权操作！");
 		}
 	}

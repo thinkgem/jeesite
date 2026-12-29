@@ -7,7 +7,7 @@ package com.jeesite.test;
 import com.jeesite.common.lang.StringUtils;
 import com.jeesite.common.tests.BaseSpringContextTests;
 import com.jeesite.modules.ai.cms.service.AiCmsChatService;
-import com.jeesite.modules.ai.cms.service.CacheChatMemoryRepository;
+import com.jeesite.modules.ai.cms.service.CacheSessionRepository;
 import com.jeesite.modules.ai.cms.utils.AiRetryUtils;
 import com.jeesite.modules.ai.cms.utils.AiThinkUtils;
 import org.junit.jupiter.api.BeforeAll;
@@ -116,7 +116,7 @@ public class AiCmsImageToolTest extends BaseSpringContextTests {
 	@Test
 	public void test02ChatStreamTriggerGenerateImage() {
 		logger.info("===== 聊天对话，流输出（验证原生思考字段 reasoningContent）");
-		String conversationId = CacheChatMemoryRepository.genUserConversationId();
+		String conversationId = CacheSessionRepository.genUserConversationId();
 		// 触发模型推理的问题
 		String message = "请帮我画一只在窗台上晒太阳的橘猫。";
 		MockHttpServletRequest request = new MockHttpServletRequest();

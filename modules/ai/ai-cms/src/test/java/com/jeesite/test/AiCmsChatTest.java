@@ -8,7 +8,7 @@ import com.jeesite.common.lang.StringUtils;
 import com.jeesite.common.mapper.JsonMapper;
 import com.jeesite.common.tests.BaseSpringContextTests;
 import com.jeesite.modules.ai.cms.service.AiCmsChatService;
-import com.jeesite.modules.ai.cms.service.CacheChatMemoryRepository;
+import com.jeesite.modules.ai.cms.service.CacheSessionRepository;
 import com.jeesite.modules.ai.cms.utils.AiRetryUtils;
 import com.jeesite.modules.ai.cms.utils.AiThinkUtils;
 import com.jeesite.modules.sys.entity.Area;
@@ -35,10 +35,10 @@ import static org.junit.jupiter.api.Assumptions.assumeTrue;
 @ActiveProfiles("unit_test")
 @SpringBootTest(classes = ApplicationTest.class, properties = {
 		// 对话：智谱免费对话模型（支持工具调用）
-		"spring.ai.model.chat=openai",
-		"spring.ai.openai.chat.base-url=https://open.bigmodel.cn/api/paas/v4",
-		"spring.ai.openai.chat.api-key=${ZHIPUAI_APP_KEY:}",
-		"spring.ai.openai.chat.model=glm-4.7-flash",
+//		"spring.ai.model.chat=openai",
+//		"spring.ai.openai.chat.base-url=https://open.bigmodel.cn/api/paas/v4",
+//		"spring.ai.openai.chat.api-key=${ZHIPUAI_APP_KEY:}",
+//		"spring.ai.openai.chat.model=glm-4.7-flash",
 		// 结构化输出（test04Entity 的行政区划 JSON 较长），调大输出上限避免 JSON 被截断
 		"spring.ai.openai.chat.max-tokens=8192",
 		// 流式输出整体耗时可能超过默认 60 秒（OkHttp callTimeout 会掐断流），调大客户端超时
@@ -116,7 +116,7 @@ public class AiCmsChatTest extends BaseSpringContextTests {
 	@Test
 	public void test05ChatStream() {
 		logger.info("===== 聊天对话，流输出（验证原生思考字段 reasoningContent）");
-		String conversationId = CacheChatMemoryRepository.genUserConversationId();
+		String conversationId = CacheSessionRepository.genUserConversationId();
 		// 触发模型推理的问题
 		String message = "9.11 和 9.8 哪个大？请一步步推理后回答。";
 		MockHttpServletRequest request = new MockHttpServletRequest();

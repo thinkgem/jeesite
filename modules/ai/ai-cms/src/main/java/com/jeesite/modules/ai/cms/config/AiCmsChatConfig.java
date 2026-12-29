@@ -8,11 +8,11 @@ import com.jeesite.common.datasource.DataSourceHolder;
 import com.jeesite.common.lang.StringUtils;
 import com.jeesite.common.utils.SpringUtils;
 import com.jeesite.modules.ai.cms.properties.AiCmsProperties;
-import com.jeesite.modules.ai.cms.service.CacheChatMemoryRepository;
+import com.jeesite.modules.ai.cms.service.CacheSessionRepository;
 import com.jeesite.modules.ai.tools.annotation.AiTools;
 import org.springframework.ai.chat.client.ChatClient;
-import org.springframework.ai.chat.memory.ChatMemory;
-import org.springframework.ai.chat.memory.MessageWindowChatMemory;
+import org.springframework.ai.session.DefaultSessionService;
+import org.springframework.ai.session.SessionService;
 import org.springframework.ai.openai.OpenAiImageModel;
 import org.springframework.ai.openai.OpenAiImageOptions;
 import org.springframework.ai.openai.http.okhttp.SpringAiOpenAiHttpClient;
@@ -86,15 +86,12 @@ public class AiCmsChatConfig {
 	}
 
 	/**
-	 * 聊天对话数据存储
+	 * 聊天对话会话服务（Session API，替代已弃用的 ChatMemory）
 	 * @author ThinkGem
 	 */
 	@Bean
-	public ChatMemory chatMemory(CacheChatMemoryRepository cacheChatMemoryRepository) {
-		return MessageWindowChatMemory.builder()
-				.chatMemoryRepository(cacheChatMemoryRepository)
-				.maxMessages(1024)
-				.build();
+	public SessionService sessionService(CacheSessionRepository cacheSessionRepository) {
+		return DefaultSessionService.builder().sessionRepository(cacheSessionRepository).build();
 	}
 
 //	@Bean

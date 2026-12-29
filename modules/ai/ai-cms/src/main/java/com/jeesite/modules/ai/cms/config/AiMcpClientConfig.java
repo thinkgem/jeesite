@@ -37,7 +37,7 @@ public class AiMcpClientConfig {
 		if (StringUtils.isNotBlank(properties.getDefaultSystem())) {
 			builder.defaultSystem(properties.getDefaultSystem());
 		}
-		builder.defaultToolCallbacks(syncMcpToolCallbackProvider.getToolCallbacks());
+		builder.defaultTools(syncMcpToolCallbackProvider);
 		return builder.build();
 	}
 

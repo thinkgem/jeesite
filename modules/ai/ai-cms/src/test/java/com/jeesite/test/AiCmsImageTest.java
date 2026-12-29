@@ -7,7 +7,7 @@ package com.jeesite.test;
 import com.jeesite.common.tests.BaseSpringContextTests;
 import com.jeesite.modules.ai.cms.service.AiCmsChatService;
 import com.jeesite.modules.ai.cms.service.AiCmsImageService;
-import com.jeesite.modules.ai.cms.service.CacheChatMemoryRepository;
+import com.jeesite.modules.ai.cms.service.CacheSessionRepository;
 import com.jeesite.modules.ai.cms.utils.AiRetryUtils;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
@@ -103,7 +103,7 @@ public class AiCmsImageTest extends BaseSpringContextTests {
 	public void test01GenerateAndRecognize() {
 		assertTrue(aiCmsImageService.isEnabled());
 		// 1. 生图并保存到文件服务器（关联到聊天会话，演示 bizKey/bizType 用法）
-		String conversationId = CacheChatMemoryRepository.genUserConversationId();
+		String conversationId = CacheSessionRepository.genUserConversationId();
 		Map<String, Object> data = aiCmsImageService.generateImage(conversationId, "cms-chat",
 				"一只可爱的橘猫，坐在窗台上晒太阳，写真风格");
 		System.out.println("生图结果：" + data);

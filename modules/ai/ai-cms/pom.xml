@@ -54,6 +54,16 @@
 			<artifactId>spring-ai-vector-store-advisor</artifactId>
 		</dependency>
 
+		<!-- 会话记忆（Session API，替代已弃用的 ChatMemory） -->
+		<dependency>
+			<groupId>org.springframework.ai</groupId>
+			<artifactId>spring-ai-session</artifactId>
+		</dependency>
+		<dependency>
+			<groupId>org.springframework.ai</groupId>
+			<artifactId>spring-ai-session-advisor</artifactId>
+		</dependency>
+
 		<!-- Chroma 向量数据库 -->
 		<dependency>
 			<groupId>org.springframework.ai</groupId>
