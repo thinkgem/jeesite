@@ -14,7 +14,7 @@
         </p>
       </div>
 
-      <BasicForm @register="registerForm" />
+      <BasicForm />
 
       <div class="jeesite-header-lock-modal__footer">
         <a-button type="primary" block class="mt-2" @click="handleLock">
@@ -28,7 +28,7 @@
   import { computed } from 'vue';
   import { useI18n } from '@jeesite/core/hooks/web/useI18n';
   import { BasicModal, useModalInner } from '@jeesite/core/components/Modal';
-  import { BasicForm, useForm } from '@jeesite/core/components/Form';
+  import { useBasicForm } from '@jeesite/core/components/Form';
 
   import { useUserStore } from '@jeesite/core/store/modules/user';
   import { useLockStore } from '@jeesite/core/store/modules/lock';
@@ -40,7 +40,7 @@
   const getRealName = computed(() => userStore.getUserInfo?.userName);
   const [register, { closeModal }] = useModalInner();
 
-  const [registerForm, { validateFields, resetFields }] = useForm({
+  const [BasicForm, { validateFields, resetFields }] = useBasicForm({
     showActionButtonGroup: false,
     labelWidth: 100,
     schemas: [

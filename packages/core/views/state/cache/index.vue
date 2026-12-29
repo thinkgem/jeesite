@@ -12,7 +12,7 @@
     :contentMinHeight="400"
   >
     <template #sidebar>
-      <BasicTable @register="registerTable" @row-click="handleRowClick">
+      <BasicTable @row-click="handleRowClick">
         <template #tableTitle>
           <Icon icon="icon-social-dribbble" class="m-1 pr-1" />
           <span> {{ t('缓存列表') }} </span>
@@ -21,12 +21,12 @@
     </template>
     <PageWrapper :sidebarWidth="350" :sidebarWidthRight="300" :contentFullHeight="true" :contentMinHeight="400">
       <template #sidebar>
-        <BasicTable @register="registerTable2" @row-click="handleRowClick2">
+        <BasicTable2 @row-click="handleRowClick2">
           <template #tableTitle>
             <Icon icon="icon-menu" class="m-1 pr-1" />
             <span> {{ t('缓存列表') }} </span>
           </template>
-        </BasicTable>
+        </BasicTable2>
       </template>
       <div class="jeesite-basic-form-box">
         <div class="form-title">
@@ -38,7 +38,7 @@
             </a-button>
           </div>
         </div>
-        <BasicForm class="form-content" @register="registerForm" />
+        <BasicForm class="form-content" />
       </div>
     </PageWrapper>
   </PageWrapper>
@@ -49,7 +49,7 @@
   import { Icon } from '@jeesite/core/components/Icon';
   import { PageWrapper } from '@jeesite/core/components/Page';
   import { useMessage } from '@jeesite/core/hooks/web/useMessage';
-  import { BasicTable, useTable } from '@jeesite/core/components/Table';
+  import { useBasicTable } from '@jeesite/core/components/Table';
   import {
     stateCacheNameList,
     stateCacheKeyList,
@@ -57,7 +57,7 @@
     stateCacheClear,
     stateCacheClearAll,
   } from '@jeesite/core/api/state/cache';
-  import { BasicForm, useForm } from '@jeesite/core/components/Form';
+  import { useBasicForm } from '@jeesite/core/components/Form';
   import { useWindowSizeFn } from '@jeesite/core/hooks/event/useWindowSizeFn';
 
   const { t } = useI18n('state.cache');
@@ -65,7 +65,7 @@
   const textAreaHeight = ref<number>(300);
   const cacheName = ref<string>('');
 
-  const [registerTable, tableAction] = useTable({
+  const [BasicTable, tableAction] = useBasicTable({
     api: stateCacheNameList,
     beforeFetch: (params) => {
       return params;
@@ -115,7 +115,7 @@
     size: 'small',
   });
 
-  const [registerTable2, tableAction2] = useTable({
+  const [BasicTable2, tableAction2] = useBasicTable({
     api: stateCacheKeyList,
     beforeFetch: (params) => {
       params.cacheName = cacheName.value;
@@ -166,7 +166,7 @@
     size: 'small',
   });
 
-  const [registerForm, { resetFields, setFieldsValue }] = useForm({
+  const [BasicForm, { resetFields, setFieldsValue }] = useBasicForm({
     labelWidth: 120,
     schemas: [
       {

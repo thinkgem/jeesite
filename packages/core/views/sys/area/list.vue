@@ -5,7 +5,7 @@
 -->
 <template>
   <div>
-    <BasicTable @register="registerTable" @fetch-success="fetchSuccess">
+    <BasicTable @fetch-success="fetchSuccess">
       <template #tableTitle>
         <Icon :icon="getTitle.icon" class="m-1 pr-1" />
         <span> {{ getTitle.value }} </span>
@@ -37,7 +37,7 @@
   import { useMessage } from '@jeesite/core/hooks/web/useMessage';
   import { router } from '@jeesite/core/router';
   import { Icon } from '@jeesite/core/components/Icon';
-  import { BasicTable, BasicColumn, useTable } from '@jeesite/core/components/Table';
+  import { BasicColumn, useBasicTable } from '@jeesite/core/components/Table';
   import { areaDelete, areaListData } from '@jeesite/core/api/sys/area';
   import { areaDisable, areaEnable } from '@jeesite/core/api/sys/area';
   import { useDrawer } from '@jeesite/core/components/Drawer';
@@ -190,7 +190,7 @@
   };
 
   const [registerDrawer, { openDrawer }] = useDrawer();
-  const [registerTable, { reload, expandAll, collapseAll, expandCollapse }] = useTable({
+  const [BasicTable, { reload, expandAll, collapseAll, expandCollapse }] = useBasicTable({
     api: areaListData,
     beforeFetch: (params) => {
       params.areaCode = !isEmpty(props.treeCodes) ? props.treeCodes[0] : '';

@@ -5,13 +5,13 @@
 -->
 <template>
   <div>
-    <BasicForm @register="registerForm" />
+    <BasicForm />
   </div>
 </template>
 <script lang="ts" setup name="ViewsAiAiModelForm">
   import { useI18n } from '@jeesite/core/hooks/web/useI18n';
   import { useMessage } from '@jeesite/core/hooks/web/useMessage';
-  import { BasicForm, FormSchema, useForm } from '@jeesite/core/components/Form';
+  import { FormSchema, useBasicForm } from '@jeesite/core/components/Form';
   import { AiModel } from '@jeesite/ai';
 
   const props = defineProps<{
@@ -229,7 +229,7 @@
     },
   ];
 
-  const [registerForm, { resetFields, setFieldsValue, validate }] = useForm({
+  const [BasicForm, { resetFields, setFieldsValue, validate }] = useBasicForm({
     labelWidth: 120,
     schemas: inputFormSchemas,
     baseColProps: { md: 24, lg: 12 },

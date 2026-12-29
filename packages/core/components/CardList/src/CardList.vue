@@ -2,7 +2,7 @@
   <div class="bg-white">
     <div class="card-list-header">
       <div class="flex space-x-2">
-        <BasicForm @register="registerForm" :baseColProps="{ md: 12, lg: 12 }" />
+        <BasicForm :baseColProps="{ md: 12, lg: 12 }" />
         <div class="mt-1.5">
           <slot name="header"></slot>
           <Tooltip>
@@ -66,7 +66,7 @@
   import { Flex, Card, Tooltip, Slider, Avatar, Pagination } from 'antdv-next';
   import { useI18n } from '@jeesite/core/hooks/web/useI18n';
   import { Dropdown } from '@jeesite/core/components/Dropdown';
-  import { BasicForm, useForm } from '@jeesite/core/components/Form';
+  import { useBasicForm } from '@jeesite/core/components/Form';
   import { propTypes } from '@jeesite/core/utils/propTypes';
   import { isFunction } from '@jeesite/core/utils/is';
   import { useSlider, grid } from './data';
@@ -104,7 +104,7 @@
   const data = ref<CardListItem[]>([]);
 
   // 表单
-  const [registerForm, { validate }] = useForm({
+  const [BasicForm, { validate }] = useBasicForm({
     schemas: [{ field: 'loginCode', component: 'Input', label: '账号' }],
     labelWidth: 80,
     autoSubmitOnEnter: true,

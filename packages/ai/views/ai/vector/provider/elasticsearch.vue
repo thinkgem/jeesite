@@ -5,12 +5,12 @@
 -->
 <template>
   <div>
-    <BasicForm @register="registerForm" />
+    <BasicForm />
   </div>
 </template>
 <script lang="ts" setup name="ViewsAiVectorProviderElasticsearch">
   import { useI18n } from '@jeesite/core/hooks/web/useI18n';
-  import { BasicForm, FormSchema, useForm } from '@jeesite/core/components/Form';
+  import { FormSchema, useBasicForm } from '@jeesite/core/components/Form';
   import { AiVector } from '@jeesite/ai';
 
   defineProps<{
@@ -93,7 +93,7 @@
     },
   ];
 
-  const [registerForm, { resetFields, setFieldsValue, validate }] = useForm({
+  const [BasicForm, { resetFields, setFieldsValue, validate }] = useBasicForm({
     labelWidth: 150,
     schemas: inputFormSchemas,
     baseColProps: { md: 24, lg: 12 },

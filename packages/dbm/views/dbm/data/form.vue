@@ -16,7 +16,7 @@
       <Icon :icon="getTitle.icon" class="m-1 pr-1" />
       <span> {{ getTitle.value }} </span>
     </template>
-    <BasicForm @register="registerForm" />
+    <BasicForm />
   </BasicDrawer>
 </template>
 <script lang="ts" setup name="ViewsDbmDataForm">
@@ -25,7 +25,7 @@
   import { useMessage } from '@jeesite/core/hooks/web/useMessage';
   import { router } from '@jeesite/core/router';
   import { Icon } from '@jeesite/core/components/Icon';
-  import { BasicForm, useForm, FormProps } from '@jeesite/core/components/Form';
+  import { useBasicForm, FormProps } from '@jeesite/core/components/Form';
   import { BasicDrawer, useDrawerInner } from '@jeesite/core/components/Drawer';
   import { dbmDataForm, dbmDataSave } from '@jeesite/dbm/api/dbm/data';
 
@@ -41,7 +41,7 @@
     value: record.value.isNewRecord ? t('新增数据') : t('编辑数据'),
   }));
 
-  const [registerForm, { resetFields, setFieldsValue, validate, setProps }] = useForm<Recordable>({
+  const [BasicForm, { resetFields, setFieldsValue, validate, setProps }] = useBasicForm<Recordable>({
     labelWidth: 120,
     baseColProps: { md: 24, lg: 12 },
   });

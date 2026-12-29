@@ -21,7 +21,7 @@
         </template>
       </BasicTree>
     </template>
-    <BasicTable @register="registerTable">
+    <BasicTable>
       <template #tableTitle>
         <AuditTabs activeKey="/sys/audit/userList" />
       </template>
@@ -37,7 +37,7 @@
   import { Dropdown, DropMenu } from '@jeesite/core/components/Dropdown';
   import { PageWrapper } from '@jeesite/core/components/Page';
   import { BasicTree } from '@jeesite/core/components/Tree';
-  import { BasicTable, BasicColumn, useTable } from '@jeesite/core/components/Table';
+  import { BasicColumn, useBasicTable } from '@jeesite/core/components/Table';
   import { FormProps } from '@jeesite/core/components/Form';
   import { officeTreeData } from '@jeesite/core/api/sys/office';
   import { menuTreeData } from '@jeesite/core/api/sys/menu';
@@ -98,7 +98,7 @@
     { title: t('类型'), dataIndex: 'userType', width: 50, align: 'center', dictType: 'sys_user_type' },
   ];
 
-  const [registerTable, { reload, getForm }] = useTable({
+  const [BasicTable, { reload, getForm }] = useBasicTable({
     api: auditUserListData,
     beforeFetch: (params) => {
       params.menuCode = menuCode.value;

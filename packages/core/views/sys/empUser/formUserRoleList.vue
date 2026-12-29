@@ -5,19 +5,19 @@
 -->
 <template>
   <div>
-    <BasicTable @register="registerTable" />
+    <BasicTable />
   </div>
 </template>
 <script lang="ts" setup>
   import { Ref } from 'vue';
   import { useI18n } from '@jeesite/core/hooks/web/useI18n';
-  import { BasicTable, useTable } from '@jeesite/core/components/Table';
+  import { useBasicTable } from '@jeesite/core/components/Table';
   import { TreeDataModel } from '@jeesite/core/api/model/baseModel';
   import { roleTreeData } from '@jeesite/core/api/sys';
 
   const { t } = useI18n('sys.empUser');
 
-  const [registerTable, tableAction] = useTable<TreeDataModel>({
+  const [BasicTable, tableAction] = useBasicTable<TreeDataModel>({
     columns: [
       {
         title: t('角色名称'),
@@ -49,7 +49,7 @@
       userType: 'employee',
       ctrlPermi: ctrlPermi.value,
     });
-    tableAction.setTableData(dataSource || []);
+    await tableAction.setTableData(dataSource || []);
     tableAction.setSelectedRowKeys(data.roleList?.map((item) => item.id) || []);
   }
 

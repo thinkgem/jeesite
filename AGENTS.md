@@ -49,7 +49,7 @@ enabled: true
 
 # 3、表格 / 表单
 
-- 表格：新代码用 `const [BasicTable, { reload, getForm }] = useBasicTable<Xxx>({...})`；改造旧页面保留 `useTable` + `@register="registerTable"`。
+- 表格：统一用 `const [BasicTable, { reload, getForm }] = useBasicTable<Xxx>({...})`，模板直接使用 `<BasicTable>`，不再使用 `useTable` + `@register="registerTable"`。
 - 列定义：`BasicColumn<Xxx>[]`，`key: 'a.fieldName'`（后端 SQL 别名），需要排序加 `sorter: true`，字典列写 `dictType`（自动渲染 DictLabel），操作列用 `actionColumn` + `auth: '模块:实体:动作'`。
 - 表单：`const [BasicForm, { resetFields, setFieldsValue, updateSchema, validate }] = useBasicForm<Xxx>({ schemas, baseColProps: { md:24, lg:12 }, labelWidth: 120 })`。
 - schame 字段：`field` 用后端属性路径（`employee.office.officeCode`），字典用 `component: 'Select'` + `componentProps: { dictType: 'sys_user_status', allowClear: true }`（无需 DictSelect），只读展示 `component: 'Text'`，动态显隐 `ifShow: () =>`，插槽 `slot: 'xxx'` + `show: () =>`。
@@ -80,7 +80,7 @@ enabled: true
 
 ### A. 可编辑行子表（增删改）
 
-- 表格配置：`useTable({ actionColumn: { width: 60, actions: (r) => [{ icon: 'i-ant-design:delete-outlined', color: 'error', popConfirm: { title: t('是否确认删除'), confirm: handleRowDelete.bind(this, r) }, auth: '模块:实体:edit' }] }, rowKey: 'id', pagination: false, bordered: true, size: 'small', inset: true })`
+- 表格配置：`useBasicTable({ actionColumn: { width: 60, actions: (r) => [{ icon: 'i-ant-design:delete-outlined', color: 'error', popConfirm: { title: t('是否确认删除'), confirm: handleRowDelete.bind(this, r) }, auth: '模块:实体:edit' }] }, rowKey: 'id', pagination: false, bordered: true, size: 'small', inset: true })`
 - 新增行：`tableAction.insertTableDataRecord({ id: 'rid_' + new Date().getTime(), isNewRecord: true, editable: true })`（临时 id 必须 `rid_` 前缀）
 - 删除行：`tableAction.deleteTableDataRecord(record)`
 - 行内编辑列：`{ title, dataIndex, dataLabel, width, align, editRow: true, editComponent: 'TreeSelect' | 'Select' | 'Input', editComponentProps, editRule: true }`；`dataLabel` 用于名称回显，`editComponentProps.api` 传树接口（如 `officeTreeData`）
@@ -94,7 +94,7 @@ enabled: true
 
 ### B. 勾选型子表（多对多关联）
 
-- 配置：`useTable({ columns, rowSelection: { type: 'checkbox' }, pagination: false, bordered: true, size: 'small', inset: true })`
+- 配置：`useBasicTable({ columns, rowSelection: { type: 'checkbox' }, pagination: false, bordered: true, size: 'small', inset: true })`
 - `getSelectRowKeyString(data)`：`data.userRoleString = tableAction.getSelectRowKeys().join(','); return data.userRoleString;`
   （后端接收逗号分隔字符串，不传对象数组）
 - `setTableData(data, ctrlPermi)`：`await xxxTreeData({...})` → `tableAction.setTableData(dataSource || [])` → `tableAction.setSelectedRowKeys(data.roleList?.map((i) => i.id) || [])`

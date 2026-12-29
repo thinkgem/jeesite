@@ -2,7 +2,7 @@
   <CollapseContainer :title="t('sys.account.basicTab')" :canExpan="false" class="overflow-x-hidden">
     <ARow :gutter="24" class="mt-3">
       <ACol :span="14">
-        <BasicForm @register="register" />
+        <BasicForm />
       </ACol>
       <ACol :span="10">
         <div class="change-avatar mt-6 text-center">
@@ -31,7 +31,7 @@
   import { useI18n } from '@jeesite/core/hooks/web/useI18n';
   import { useMessage } from '@jeesite/core/hooks/web/useMessage';
   import { Icon } from '@jeesite/core/components/Icon';
-  import { BasicForm, FormSchema, useForm } from '@jeesite/core/components/Form';
+  import { FormSchema, useBasicForm } from '@jeesite/core/components/Form';
   import { CollapseContainer } from '@jeesite/core/components/Container';
   import { CropperAvatar } from '@jeesite/core/components/Cropper';
   import { useUserStore } from '@jeesite/core/store/modules/user';
@@ -91,7 +91,7 @@
     },
   ];
 
-  const [register, { setFieldsValue, validate }] = useForm({
+  const [BasicForm, { setFieldsValue, validate }] = useBasicForm({
     labelWidth: 120,
     schemas: userInfoSchemas,
     showActionButtonGroup: false,

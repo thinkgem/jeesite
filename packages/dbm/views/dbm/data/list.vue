@@ -5,7 +5,7 @@
 -->
 <template>
   <div>
-    <BasicTable @register="registerTable">
+    <BasicTable>
       <template #tableTitle>
         <Icon :icon="getTitle.icon" class="m-1 pr-1" />
         <span> {{ getTitle.value }} </span>
@@ -31,7 +31,7 @@
   import { router } from '@jeesite/core/router';
   import { Icon } from '@jeesite/core/components/Icon';
   import { useQuery } from '@jeesite/core/hooks/web/usePage';
-  import { BasicTable, BasicColumn, BasicTableProps, useTable } from '@jeesite/core/components/Table';
+  import { BasicColumn, BasicTableProps, useBasicTable } from '@jeesite/core/components/Table';
   import { FormProps } from '@jeesite/core/components/Form';
   import {
     dbmDataDelete,
@@ -111,7 +111,7 @@
     ],
   };
 
-  const [registerTable, { reload, setProps, getForm }] = useTable({
+  const [BasicTable, { reload, setProps, getForm }] = useBasicTable({
     api: dbmDataListData,
     beforeFetch: (params) => {
       params['__entityId'] = record.value.__entityId;

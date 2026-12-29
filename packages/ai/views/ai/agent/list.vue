@@ -5,7 +5,7 @@
 -->
 <template>
   <div>
-    <BasicTable @register="registerTable">
+    <BasicTable>
       <template #tableTitle>
         <Icon :icon="getTitle.icon" class="m-1 pr-1" />
         <span> {{ getTitle.value }} </span>
@@ -32,7 +32,7 @@
   import { router } from '@jeesite/core/router';
   import { useGlobSetting } from '@jeesite/core/hooks/setting';
   import { Icon } from '@jeesite/core/components/Icon';
-  import { BasicTable, BasicColumn, useTable } from '@jeesite/core/components/Table';
+  import { BasicColumn, useBasicTable } from '@jeesite/core/components/Table';
   import { aiAgentDelete, aiAgentListData } from '@jeesite/ai/api/ai/agent';
   import { aiAgentDisable, aiAgentEnable } from '@jeesite/ai/api/ai/agent';
   import { aiModelListData } from '@jeesite/ai';
@@ -269,7 +269,7 @@
     ],
   };
 
-  const [registerTable, { reload, getForm }] = useTable({
+  const [BasicTable, { reload, getForm }] = useBasicTable({
     api: aiAgentListData,
     beforeFetch: (params) => {
       return params;

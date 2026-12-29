@@ -9,7 +9,7 @@
       <Icon :icon="getTitle.icon" class="m-1 pr-1" />
       <span> {{ getTitle.value }} </span>
     </template>
-    <BasicForm @register="registerForm" />
+    <BasicForm />
   </BasicDrawer>
 </template>
 <script lang="ts" setup name="ViewsSysLogForm">
@@ -18,7 +18,7 @@
   // import { useMessage } from '@jeesite/core/hooks/web/useMessage';
   import { router } from '@jeesite/core/router';
   import { Icon } from '@jeesite/core/components/Icon';
-  import { BasicForm, FormSchema, useForm } from '@jeesite/core/components/Form';
+  import { FormSchema, useBasicForm } from '@jeesite/core/components/Form';
   import { BasicDrawer, useDrawerInner } from '@jeesite/core/components/Drawer';
   import { Log, logForm } from '@jeesite/core/api/sys/log';
   import { isEmpty } from '@jeesite/core/utils/is';
@@ -187,7 +187,7 @@
     },
   ];
 
-  const [registerForm, { resetFields, setFieldsValue }] = useForm({
+  const [BasicForm, { resetFields, setFieldsValue }] = useBasicForm({
     labelWidth: 120,
     schemas: inputFormSchemas,
     baseColProps: { md: 24, lg: 12 },

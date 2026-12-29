@@ -5,7 +5,7 @@
 -->
 <template>
   <div>
-    <BasicTable @register="registerTable" @fetch-success="fetchSuccess">
+    <BasicTable @fetch-success="fetchSuccess">
       <template #tableTitle>
         <Icon :icon="getTitle.icon" class="m-1 pr-1" />
         <span> {{ getTitle.value }} </span>
@@ -46,7 +46,7 @@
   import { downloadByUrl } from '@jeesite/core/utils/file/download';
   import { router } from '@jeesite/core/router';
   import { Icon } from '@jeesite/core/components/Icon';
-  import { BasicTable, BasicColumn, useTable } from '@jeesite/core/components/Table';
+  import { BasicColumn, useBasicTable } from '@jeesite/core/components/Table';
   import { Office, officeDelete, officeListData } from '@jeesite/core/api/sys/office';
   import { officeDisable, officeEnable } from '@jeesite/core/api/sys/office';
   import { useDrawer } from '@jeesite/core/components/Drawer';
@@ -257,7 +257,7 @@
   };
 
   const [registerDrawer, { openDrawer }] = useDrawer();
-  const [registerTable, { reload, expandAll, collapseAll, expandCollapse, getForm }] = useTable<Office>({
+  const [BasicTable, { reload, expandAll, collapseAll, expandCollapse, getForm }] = useBasicTable<Office>({
     api: officeListData,
     beforeFetch: (params) => {
       params.officeCode = !isEmpty(props.treeCodes) ? props.treeCodes[0] : '';

@@ -5,7 +5,7 @@
   <PageWrapper :sidebarWidthRight="500" :dense="true">
     <template #sidebarRight>
       <ScrollContainer>
-        <BasicTable @register="registerRoleTable" @row-click="handleRoleSelect" class="mb-3">
+        <BasicRoleTable @row-click="handleRoleSelect" class="mb-3">
           <template #tableTitle>
             <span class="ml-1">{{ t('拥有角色') }}</span>
             <Tooltip placement="top">
@@ -29,7 +29,7 @@
               {{ t('刷新') }}
             </a-button>
           </template>
-        </BasicTable>
+        </BasicRoleTable>
         <template v-for="item in sysCodeRef" :key="item.id">
           <div class="mb-3">
             <BasicTree
@@ -44,7 +44,7 @@
         </template>
       </ScrollContainer>
     </template>
-    <BasicTable @register="registerTable" @row-click="handleUserSelect">
+    <BasicTable @row-click="handleUserSelect">
       <template #tableTitle>
         <AuditTabs activeKey="/sys/audit/menuList" />
       </template>
@@ -59,7 +59,7 @@
   import { useDict } from '@jeesite/core/components/Dict';
   import { Icon } from '@jeesite/core/components/Icon';
   import { BasicTree, TreeActionType } from '@jeesite/core/components/Tree';
-  import { BasicTable, BasicColumn, useTable } from '@jeesite/core/components/Table';
+  import { BasicColumn, useBasicTable } from '@jeesite/core/components/Table';
   import { FormProps } from '@jeesite/core/components/Form';
   import { officeTreeData } from '@jeesite/core/api/sys/office';
   import { auditUserListData, auditRoleListData, auditMenuTreeData } from '@jeesite/core/api/sys/audit';
@@ -110,7 +110,7 @@
     { title: t('类型'), dataIndex: 'userType', width: 50, align: 'center', dictType: 'sys_user_type' },
   ];
 
-  const [registerTable, { reload }] = useTable({
+  const [BasicTable, { reload }] = useBasicTable({
     api: auditUserListData,
     beforeFetch: (params) => {
       params.isAll = 'true';
@@ -132,7 +132,7 @@
     { title: t('角色编码'), dataIndex: 'roleCode', width: 100, align: 'center' },
   ];
 
-  const [registerRoleTable, { reload: reloadRole, clearSelectedRowKeys }] = useTable({
+  const [BasicRoleTable, { reload: reloadRole, clearSelectedRowKeys }] = useBasicTable({
     api: auditRoleListData,
     beforeFetch: (params) => {
       params.userCode = userCode.value;

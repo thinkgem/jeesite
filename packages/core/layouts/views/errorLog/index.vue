@@ -3,7 +3,7 @@
     <template v-for="src in imgList" :key="src">
       <img :src="src" v-show="false" />
     </template>
-    <BasicTable @register="register" class="error-handle-table" @row-click="handleDetail">
+    <BasicTable class="error-handle-table" @row-click="handleDetail">
       <template #toolbar>
         <a-button @click="fireVueError" type="primary">
           {{ t('sys.errorLog.fireVueError') }}
@@ -29,7 +29,7 @@
   import type { ErrorLogInfo } from '@jeesite/types/store';
   import { watch, ref, unref, nextTick } from 'vue';
   import { cloneDeep } from 'lodash-es';
-  import { BasicTable, useTable, TableAction } from '@jeesite/core/components/Table';
+  import { useBasicTable, TableAction } from '@jeesite/core/components/Table';
   import { useModal } from '@jeesite/core/components/Modal';
   import { useMessage } from '@jeesite/core/hooks/web/useMessage';
   import { useI18n } from '@jeesite/core/hooks/web/useI18n';
@@ -45,7 +45,7 @@
 
   const { t } = useI18n();
   const errorLogStore = useErrorLogStore();
-  const [register, { setTableData }] = useTable({
+  const [BasicTable, { setTableData }] = useBasicTable({
     title: t('sys.errorLog.tableTitle'),
     columns: getColumns(),
     actionColumn: {

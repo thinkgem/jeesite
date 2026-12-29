@@ -3,7 +3,7 @@
 -->
 <template>
   <PageWrapper :contentFullHeight="false" :dense="true">
-    <BasicTable @register="registerTable">
+    <BasicTable>
       <template #tableTitle>
         <AuditTabs activeKey="/sys/audit/list" />
       </template>
@@ -13,7 +13,7 @@
 <script lang="ts" setup name="ViewsSysAuditList">
   import { useI18n } from '@jeesite/core/hooks/web/useI18n';
   import { PageWrapper } from '@jeesite/core/components/Page';
-  import { BasicTable, BasicColumn, useTable } from '@jeesite/core/components/Table';
+  import { BasicColumn, useBasicTable } from '@jeesite/core/components/Table';
   import { FormProps } from '@jeesite/core/components/Form';
   import { officeTreeData } from '@jeesite/core/api/sys/office';
   import { auditListData } from '@jeesite/core/api/sys/audit';
@@ -66,7 +66,7 @@
     { title: t('类型'), dataIndex: 'userType', width: 50, align: 'center', dictType: 'sys_user_type' },
   ];
 
-  const [registerTable, { reload }] = useTable({
+  const [BasicTable, { reload }] = useBasicTable({
     api: auditListData,
     columns: tableColumns,
     formConfig: searchForm,

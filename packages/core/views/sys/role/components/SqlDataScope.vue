@@ -5,7 +5,7 @@
 -->
 <template>
   <div class="pt-2">
-    <BasicForm @register="registerForm" />
+    <BasicForm />
     <div class="ml-5 mt-2">
       <Alert title="提示：在后端配置文件开启 user.dataScopeRuleSql 参数后，方可使用该功能。" type="info" />
     </div>
@@ -16,7 +16,7 @@
   import { useI18n } from '@jeesite/core/hooks/web/useI18n';
   import { Alert } from 'antdv-next';
   // import { useMessage } from '@jeesite/core/hooks/web/useMessage';
-  import { BasicForm, FormSchema, useForm } from '@jeesite/core/components/Form';
+  import { FormSchema, useBasicForm } from '@jeesite/core/components/Form';
   import { trim } from 'lodash-es';
 
   const { t } = useI18n('sys.role');
@@ -56,7 +56,7 @@
     },
   ];
 
-  const [registerForm, { resetFields, setFieldsValue, getFieldsValue, validate }] = useForm({
+  const [BasicForm, { resetFields, setFieldsValue, getFieldsValue, validate }] = useBasicForm({
     labelWidth: 120,
     schemas: inputFormSchemas,
     baseColProps: { md: 24, lg: 12 },

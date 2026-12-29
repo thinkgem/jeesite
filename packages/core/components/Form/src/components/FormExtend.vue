@@ -4,9 +4,9 @@
  * @author Think Gem
 -->
 <template>
-  <BasicForm @register="registerForm">
+  <BasicForm>
     <template #extendMap>
-      <BasicTable @register="registerTable" @row-click="handleRowClick" />
+      <BasicTable @row-click="handleRowClick" />
       <a-button class="mt-2" @click="handleRowAdd">
         <Icon icon="i-ant-design:plus-circle-outlined" /> {{ t('新增') }}
       </a-button>
@@ -18,8 +18,8 @@
   import { propTypes } from '@jeesite/core/utils/propTypes';
   import { useI18n } from '@jeesite/core/hooks/web/useI18n';
   import { Icon } from '@jeesite/core/components/Icon';
-  import { BasicForm, FormSchema, useForm } from '@jeesite/core/components/Form';
-  import { BasicTable, useTable } from '@jeesite/core/components/Table';
+  import { FormSchema, useBasicForm } from '@jeesite/core/components/Form';
+  import { useBasicTable } from '@jeesite/core/components/Table';
   import { buildUUID } from '@jeesite/core/utils/uuid';
   import type { NamePath } from 'antdv-next/dist/form/types';
 
@@ -276,7 +276,7 @@
     },
   ];
 
-  const [registerTable, tableAction] = useTable({
+  const [BasicTable, tableAction] = useBasicTable({
     columns: [
       {
         title: t('属性名'),
@@ -360,7 +360,7 @@
     tableAction.setTableData(extendMapData);
   }
 
-  const [registerForm, { resetFields, setFieldsValue, validate }] = useForm({
+  const [BasicForm, { resetFields, setFieldsValue, validate }] = useBasicForm({
     labelWidth: 120,
     schemas: inputFormSchemas,
     baseColProps: { md: 24, lg: 12 },

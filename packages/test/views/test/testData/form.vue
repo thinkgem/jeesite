@@ -16,7 +16,7 @@
       <Icon :icon="getTitle.icon" class="m-1 pr-1" />
       <span> {{ getTitle.value }} </span>
     </template>
-    <BasicForm @register="registerForm">
+    <BasicForm>
       <template #remarks="{ model, field }">
         <WangEditor
           v-model:value="model[field]"
@@ -37,7 +37,7 @@
   import { useMessage } from '@jeesite/core/hooks/web/useMessage';
   import { router } from '@jeesite/core/router';
   import { Icon } from '@jeesite/core/components/Icon';
-  import { BasicForm, FormSchema, useForm } from '@jeesite/core/components/Form';
+  import { FormSchema, useBasicForm } from '@jeesite/core/components/Form';
   import { BasicDrawer, useDrawerInner } from '@jeesite/core/components/Drawer';
   import { TestData, testDataSave, testDataForm } from '@jeesite/test/api/test/testData';
   import { officeTreeData } from '@jeesite/core/api/sys/office';
@@ -277,7 +277,7 @@
     },
   ];
 
-  const [registerForm, { resetFields, setFieldsValue, validate }] = useForm<TestData>({
+  const [BasicForm, { resetFields, setFieldsValue, validate }] = useBasicForm<TestData>({
     labelWidth: 120,
     schemas: inputFormSchemas,
     baseColProps: { md: 24, lg: 12 },

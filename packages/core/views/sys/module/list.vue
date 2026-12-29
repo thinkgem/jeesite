@@ -5,7 +5,7 @@
 -->
 <template>
   <div>
-    <BasicTable @register="registerTable">
+    <BasicTable>
       <template #tableTitle>
         <Icon :icon="getTitle.icon" class="m-1 pr-1" />
         <span> {{ getTitle.value }} </span>
@@ -35,7 +35,7 @@
   import { router } from '@jeesite/core/router';
   import { Icon } from '@jeesite/core/components/Icon';
   import { DictLabel } from '@jeesite/core/components/Dict';
-  import { BasicTable, BasicColumn, useTable } from '@jeesite/core/components/Table';
+  import { BasicColumn, useBasicTable } from '@jeesite/core/components/Table';
   import { moduleDelete, moduleListData } from '@jeesite/core/api/sys/module';
   import { moduleDisable, moduleEnable } from '@jeesite/core/api/sys/module';
   import { useDrawer } from '@jeesite/core/components/Drawer';
@@ -181,7 +181,7 @@
   };
 
   const [registerDrawer, { openDrawer }] = useDrawer();
-  const [registerTable, { reload }] = useTable({
+  const [BasicTable, { reload }] = useBasicTable({
     api: moduleListData,
     beforeFetch: (params) => {
       return params;

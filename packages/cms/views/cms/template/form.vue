@@ -6,7 +6,7 @@
 <template>
   <div ref="formWrapRef" class="cms-template-form p-4 h-full flex flex-col">
     <div ref="fileNameWrapRef" class="cms-template-form-filename">
-      <BasicForm @register="registerForm" :showActionButtonGroup="false" />
+      <BasicForm :showActionButtonGroup="false" />
     </div>
     <div ref="editorWrapRef" class="cms-template-form-editor mt-2 flex-1 min-h-0">
       <MonacoEditor v-model:value="fileContent" :language="editorLanguage" class="h-full" />
@@ -33,7 +33,7 @@
   import { Icon } from '@jeesite/core/components/Icon';
   import { MonacoEditor } from '@jeesite/core/components/CodeEditor';
   import { useWindowSizeFn } from '@jeesite/core/hooks/event/useWindowSizeFn';
-  import { BasicForm, FormSchema, useForm } from '@jeesite/core/components/Form';
+  import { FormSchema, useBasicForm } from '@jeesite/core/components/Form';
   import {
     CmsTemplate,
     cmsTemplateDeleteFile,
@@ -90,7 +90,7 @@
     },
   ];
 
-  const [registerForm, { setFieldsValue, updateSchema, validate }] = useForm<CmsTemplate>({
+  const [BasicForm, { setFieldsValue, updateSchema, validate }] = useBasicForm<CmsTemplate>({
     labelWidth: 100,
     schemas: inputFormSchemas,
     baseColProps: { md: 24, lg: 24 },

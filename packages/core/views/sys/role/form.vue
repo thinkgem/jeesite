@@ -16,7 +16,7 @@
       <Icon :icon="getTitle.icon" class="m-1 pr-1" />
       <span> {{ getTitle.value }} </span>
     </template>
-    <BasicForm @register="registerForm">
+    <BasicForm>
       <template #menuTrees>
         <div class="flex flex-row flex-wrap">
           <template v-for="item in sysCodeRef" :key="item.id">
@@ -48,7 +48,7 @@
   import { Icon } from '@jeesite/core/components/Icon';
   import { useDict } from '@jeesite/core/components/Dict';
   import { BasicTree, TreeActionType } from '@jeesite/core/components/Tree';
-  import { BasicForm, FormExtend, FormSchema, useForm } from '@jeesite/core/components/Form';
+  import { FormExtend, FormSchema, useBasicForm } from '@jeesite/core/components/Form';
   import { BasicDrawer, useDrawerInner } from '@jeesite/core/components/Drawer';
   import { Role, roleSave, checkRoleName, roleForm, roleMenuTreeData } from '@jeesite/core/api/sys/role';
 
@@ -238,7 +238,7 @@
     }
   };
 
-  const [registerForm, { resetFields, setFieldsValue, updateSchema, validate }] = useForm({
+  const [BasicForm, { resetFields, setFieldsValue, updateSchema, validate }] = useBasicForm({
     labelWidth: 120,
     schemas: inputFormSchemas,
     baseColProps: { md: 24, lg: 12 },
@@ -268,7 +268,7 @@
     ]);
     if (op.value === 'add' || op.value === 'auth') {
       await loadSysCode();
-      await loadTreeDatas();
+      await loadTreeData();
     }
     await formExtendRef.value?.setFieldsValue(record.value.extend);
     setDrawerProps({ loading: false });
@@ -279,7 +279,7 @@
     sysCodesRef.value = record.value.sysCodes ? record.value.sysCodes?.split(',') : [];
   }
 
-  async function loadTreeDatas() {
+  async function loadTreeData() {
     const res = await roleMenuTreeData({ roleCode: record.value.roleCode });
     const checkedKeys = {};
     (res.roleMenuList || []).forEach((item) => {

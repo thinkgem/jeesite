@@ -24,7 +24,7 @@
         {{ t('草稿') }}
       </a-button>
     </template>
-    <BasicForm @register="registerForm">
+    <BasicForm>
       <template #msgContent="{ model, field }">
         <WangEditor v-model:value="model[field]" :bizKey="record.id" :bizType="'msgInner_' + field" :height="300" />
       </template>
@@ -84,7 +84,7 @@
   import { useMessage } from '@jeesite/core/hooks/web/useMessage';
   import { router } from '@jeesite/core/router';
   import { Icon } from '@jeesite/core/components/Icon';
-  import { BasicForm, FormSchema, useForm } from '@jeesite/core/components/Form';
+  import { FormSchema, useBasicForm } from '@jeesite/core/components/Form';
   import { BasicDrawer, useDrawerInner } from '@jeesite/core/components/Drawer';
   import { MsgInner, msgInnerSave, msgInnerForm } from '@jeesite/core/api/msg/msgInner';
   import { WangEditor } from '@jeesite/core/components/WangEditor';
@@ -228,7 +228,7 @@
     },
   ];
 
-  const [registerForm, { resetFields, setFieldsValue, validate }] = useForm({
+  const [BasicForm, { resetFields, setFieldsValue, validate }] = useBasicForm({
     labelWidth: 120,
     schemas: inputFormSchemas,
     baseColProps: { md: 24, lg: 12 },

@@ -5,7 +5,7 @@
 -->
 <template>
   <div>
-    <BasicTable @register="registerTable">
+    <BasicTable>
       <template #tableTitle>
         <Icon :icon="getTitle.icon" class="m-1 pr-1" />
         <span> {{ getTitle.value }} </span>
@@ -36,7 +36,7 @@
   import { useMessage } from '@jeesite/core/hooks/web/useMessage';
   import { router } from '@jeesite/core/router';
   import { Icon } from '@jeesite/core/components/Icon';
-  import { BasicTable, BasicColumn, useTable } from '@jeesite/core/components/Table';
+  import { BasicColumn, useBasicTable } from '@jeesite/core/components/Table';
   import { corpAdminDelete, corpAdminListData, corpAdminList } from '@jeesite/core/api/sys/corpAdmin';
   import { corpAdminResetpwd, corpAdminDisable, corpAdminEnable } from '@jeesite/core/api/sys/corpAdmin';
   import { useDrawer } from '@jeesite/core/components/Drawer';
@@ -184,7 +184,7 @@
         auth: 'sys:corpAdmin:edit',
       },
       {
-        icon: 'i-fluent:add-12-filled',
+        icon: 'i-ant-design:plus-square-outlined',
         title: t('新增管理员'),
         onClick: handleForm.bind(this, {
           corpCode_: record.corpCode_,
@@ -206,7 +206,7 @@
   };
 
   const [registerDrawer, { openDrawer }] = useDrawer();
-  const [registerTable, { reload }] = useTable({
+  const [BasicTable, { reload }] = useBasicTable({
     api: corpAdminListData,
     beforeFetch: (params) => {
       return params;

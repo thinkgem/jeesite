@@ -16,9 +16,9 @@
       <Icon :icon="getTitle.icon" class="m-1 pr-1" />
       <span> {{ getTitle.value }} </span>
     </template>
-    <BasicForm @register="registerForm">
+    <BasicForm>
       <template #userRoleString>
-        <BasicTable @register="registerUserRoleTable" @selection-change="handleUserRoleSelectionChange" />
+        <BasicUserRoleTable @selection-change="handleUserRoleSelectionChange" />
       </template>
     </BasicForm>
     <FormExtend ref="formExtendRef" />
@@ -30,12 +30,12 @@
   import { useMessage } from '@jeesite/core/hooks/web/useMessage';
   import { router } from '@jeesite/core/router';
   import { Icon } from '@jeesite/core/components/Icon';
-  import { BasicForm, FormExtend, FormSchema, useForm } from '@jeesite/core/components/Form';
+  import { FormExtend, FormSchema, useBasicForm } from '@jeesite/core/components/Form';
   import { BasicDrawer, useDrawerInner } from '@jeesite/core/components/Drawer';
   import { corpAdminSave, corpAdminForm } from '@jeesite/core/api/sys/corpAdmin';
   import { User, checkLoginCode } from '@jeesite/core/api/sys/user';
   import { roleTreeData } from '@jeesite/core/api/sys/role';
-  import { BasicTable, useTable } from '@jeesite/core/components/Table';
+  import { useBasicTable } from '@jeesite/core/components/Table';
 
   const emit = defineEmits(['success', 'register']);
 
@@ -150,13 +150,13 @@
     },
 
     {
-      label: t('用户分配角色'),
+      label: t('租户套餐'),
       field: 'roleInfo',
       component: 'FormGroup',
       colProps: { md: 24, lg: 24 },
     },
     {
-      label: t('分配角色'),
+      label: t('分配套餐'),
       field: 'userRoleString',
       component: 'Input',
       colProps: { md: 24, lg: 24 },
@@ -164,22 +164,22 @@
     },
   ];
 
-  const [registerForm, { resetFields, setFieldsValue, updateSchema, validate }] = useForm({
+  const [BasicForm, { resetFields, setFieldsValue, updateSchema, validate }] = useBasicForm({
     schemas: inputFormSchemas,
     baseColProps: { md: 24, lg: 12 },
     labelWidth: 120,
   });
 
-  const [registerUserRoleTable, userRoleTable] = useTable({
+  const [BasicUserRoleTable, userRoleTable] = useBasicTable({
     columns: [
       {
-        title: t('角色名称'),
+        title: t('套餐名称'),
         dataIndex: 'name',
         width: 260,
         align: 'center',
       },
       {
-        title: t('角色编码'),
+        title: t('套餐编码'),
         dataIndex: 'id',
         width: 260,
         align: 'center',
@@ -194,7 +194,7 @@
 
   function handleUserRoleSelectionChange({ keys }) {
     if (!keys.includes(corpAdminRoleCode.value)) {
-      showMessage(t('管理员默认角色，不能取消。'));
+      showMessage(t('管理员默认套餐，不能取消。'));
       keys.push(corpAdminRoleCode.value);
       userRoleTable.setSelectedRowKeys(keys);
     }

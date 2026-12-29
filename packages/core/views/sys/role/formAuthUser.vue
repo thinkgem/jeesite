@@ -33,7 +33,7 @@
         </a-button>
       </Popconfirm>
     </template>
-    <BasicTable @register="registerTable" />
+    <BasicTable />
   </BasicDrawer>
 </template>
 <script lang="ts" setup name="ViewsSysRoleAuthDataScope">
@@ -44,7 +44,7 @@
   import { router } from '@jeesite/core/router';
   import { Icon } from '@jeesite/core/components/Icon';
   import { BasicDrawer, useDrawerInner } from '@jeesite/core/components/Drawer';
-  import { BasicTable, BasicColumn, useTable, TableRowSelection } from '@jeesite/core/components/Table';
+  import { BasicColumn, useBasicTable, TableRowSelection } from '@jeesite/core/components/Table';
   import { FormProps } from '@jeesite/core/components/Form';
   import { ListSelect } from '@jeesite/core/components/ListSelect';
   import { formAuthUser, saveAuthUser, deleteAuthUser } from '@jeesite/core/api/sys/role';
@@ -196,7 +196,7 @@
     type: 'checkbox',
   };
 
-  const [registerTable, { reload, getSelectRowKeys, setSelectedRowKeys }] = useTable({
+  const [BasicTable, { reload, getSelectRowKeys, setSelectedRowKeys }] = useBasicTable({
     api: userListData,
     beforeFetch: (params) => {
       params.roleCode = record.value.roleCode;

@@ -16,7 +16,7 @@
       <Icon :icon="getTitle.icon" class="m-1 pr-1" />
       <span> {{ getTitle.value }} </span>
     </template>
-    <BasicForm @register="registerForm">
+    <BasicForm>
       <template #agentAvatar="{ model }">
         <!-- 不使用全局 .change-avatar 样式，其 img margin-bottom 会挤压圆形头像造成裁切 -->
         <div class="agent-avatar">
@@ -71,7 +71,7 @@
   import { useMessage } from '@jeesite/core/hooks/web/useMessage';
   import { router } from '@jeesite/core/router';
   import { Icon } from '@jeesite/core/components/Icon';
-  import { BasicForm, FormSchema, useForm } from '@jeesite/core/components/Form';
+  import { FormSchema, useBasicForm } from '@jeesite/core/components/Form';
   import { BasicDrawer, useDrawerInner } from '@jeesite/core/components/Drawer';
   import { LinesInput } from '@jeesite/core/components/LinesInput';
   import { AiAgent, aiAgentSave, aiAgentForm } from '@jeesite/ai/api/ai/agent';
@@ -346,7 +346,7 @@
     },
   ];
 
-  const [registerForm, { resetFields, setFieldsValue, validate }] = useForm({
+  const [BasicForm, { resetFields, setFieldsValue, validate }] = useBasicForm({
     labelWidth: 120,
     schemas: inputFormSchemas,
     baseColProps: { md: 24, lg: 12 },

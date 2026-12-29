@@ -5,9 +5,9 @@
 -->
 <template>
   <div class="pt-2">
-    <BasicForm @register="registerForm">
+    <BasicForm>
       <template #fieldScopeList>
-        <BasicTable @register="registerTable">
+        <BasicTable>
           <template #firstColumn="{ record, text, value }">
             <a @click="handleForm({ id: record.id })" :title="value">
               {{ text }}
@@ -23,9 +23,9 @@
   import { ref } from 'vue';
   import { useI18n } from '@jeesite/core/hooks/web/useI18n';
   import { useMessage } from '@jeesite/core/hooks/web/useMessage';
-  import { BasicForm, FormProps, FormSchema, useForm } from '@jeesite/core/components/Form';
+  import { FormProps, FormSchema, useBasicForm } from '@jeesite/core/components/Form';
   import { propTypes } from '@jeesite/core/utils/propTypes';
-  import { BasicColumn, BasicTable, useTable } from '@jeesite/core/components/Table';
+  import { BasicColumn, useBasicTable } from '@jeesite/core/components/Table';
   import { roleDeleteAuthFieldScope, roleFieldScopeListData } from '@jeesite/core/api/sys';
   import RoleFieldScopeForm from '@jeesite/core/views/sys/role/components/RoleFieldScopeForm.vue';
   import { useDrawer } from '@jeesite/core/components/Drawer';
@@ -80,7 +80,7 @@
     },
   ];
 
-  const [registerForm, { resetFields, setFieldsValue, getFieldsValue, validate }] = useForm({
+  const [BasicForm, { resetFields, setFieldsValue, getFieldsValue, validate }] = useBasicForm({
     labelWidth: 120,
     schemas: inputFormSchemas,
     baseColProps: { md: 24, lg: 12 },
@@ -158,7 +158,7 @@
     ],
   };
 
-  const [registerTable, { reload, getForm, getDataSource, getRawDataSource }] = useTable<Recordable>({
+  const [BasicTable, { reload, getForm, getDataSource, getRawDataSource }] = useBasicTable<Recordable>({
     api: roleFieldScopeListData,
     beforeFetch: (params) => {
       params.roleCode = record.value.roleCode;

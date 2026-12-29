@@ -45,12 +45,7 @@
         />
       </ACol>
       <ACol :span="props.config.treeProps ? 17 : 18" class="jeesite-listselect-table-col overflow-hidden">
-        <BasicTable
-          @register="registerTable"
-          @row-db-click="rowDbClick"
-          :canResize="true"
-          class="jeesite-listselect-table"
-        />
+        <BasicTable @row-db-click="rowDbClick" :canResize="true" class="jeesite-listselect-table" />
       </ACol>
       <ACol :span="props.config.treeProps ? 3 : 6" class="jeesite-listselect-tags-col pl-3 pt-3 flex flex-col">
         {{ t('common.selectedItems', [selectList.length]) }}：
@@ -84,7 +79,7 @@
   import { BasicTree } from '@jeesite/core/components/Tree';
   import { Icon } from '@jeesite/core/components/Icon';
   import { BasicModal, useModal, useModalInner } from '@jeesite/core/components/Modal';
-  import { BasicTable, useTable, BasicTableProps, TableRowSelection } from '@jeesite/core/components/Table';
+  import { useBasicTable, BasicTableProps, TableRowSelection } from '@jeesite/core/components/Table';
   import { dynamicImport } from '@jeesite/core/router/helper/routeHelper';
   import { createAsyncComponent } from '@jeesite/core/utils/factory/createAsyncComponent';
 
@@ -138,7 +133,7 @@
     },
   };
 
-  const [registerTable, tableAction] = useTable(tableProps);
+  const [BasicTable, tableAction] = useBasicTable(tableProps);
   const headerButtons = ref<any[]>([]);
 
   const [registerModal, { closeModal, setModalProps }] = useModalInner(async (data) => {

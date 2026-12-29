@@ -4,7 +4,7 @@
  * @author ThinkGem
 -->
 <template>
-  <BasicForm @register="registerForm">
+  <BasicForm>
     <template #content="{ model, field }">
       <WangEditor v-model:value="model[field]" :bizKey="record.id" :bizType="'article_content'" :height="500" />
     </template>
@@ -12,7 +12,7 @@
 </template>
 <script lang="ts" setup name="ViewsCmsArticleFormDetail">
   import { ref } from 'vue';
-  import { BasicForm, FormSchema, useForm } from '@jeesite/core/components/Form';
+  import { FormSchema, useBasicForm } from '@jeesite/core/components/Form';
   import { Article } from '@jeesite/cms/api/cms/article';
   import type { NamePath } from 'antdv-next/dist/form/types';
   import { WangEditor } from '@jeesite/core/components/WangEditor';
@@ -32,7 +32,7 @@
     },
   ];
 
-  const [registerForm, { resetFields, setFieldsValue, validate }] = useForm<Article>({
+  const [BasicForm, { resetFields, setFieldsValue, validate }] = useBasicForm<Article>({
     labelWidth: 70,
     schemas: inputFormSchemas,
     baseColProps: { md: 24, lg: 12 },

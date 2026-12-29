@@ -8,7 +8,7 @@
     <div class="jeesite-msg-title mb-5 ml-2 mr-2 pb-6 pt-4 text-center text-xl">
       {{ record.msgTitle }}
     </div>
-    <BasicForm @register="registerForm">
+    <BasicForm>
       <template #readList="{ model, field }">
         <span v-for="(e, i) in model[field]" :key="i">
           <Tag color="blue" :title="e.receiveUserCode" class="mr-2 my-1">{{ e.receiveUserName }}</Tag>
@@ -39,7 +39,7 @@
   import { useI18n } from '@jeesite/core/hooks/web/useI18n';
   import { PageWrapper } from '@jeesite/core/components/Page';
   import { Icon } from '@jeesite/core/components/Icon';
-  import { BasicForm, FormSchema, useForm } from '@jeesite/core/components/Form';
+  import { FormSchema, useBasicForm } from '@jeesite/core/components/Form';
   import { MsgInner, msgInnerView } from '@jeesite/core/api/msg/msgInner';
   import { useTabs } from '@jeesite/core/hooks/web/useTabs';
   import { useQuery } from '@jeesite/core/hooks/web/usePage';
@@ -120,7 +120,7 @@
     },
   ];
 
-  const [registerForm, { resetFields, setFieldsValue }] = useForm({
+  const [BasicForm, { resetFields, setFieldsValue }] = useBasicForm({
     labelWidth: 120,
     schemas: inputFormSchemas,
     baseColProps: { md: 24, lg: 12 },

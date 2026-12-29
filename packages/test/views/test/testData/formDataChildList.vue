@@ -5,7 +5,7 @@
 -->
 <template>
   <div>
-    <BasicTable @register="registerTable" @row-click="handleRowClick" @edit-change="onEditChange" />
+    <BasicTable @row-click="handleRowClick" @edit-change="onEditChange" />
     <a-button class="mt-2" @click="handleRowAdd" v-auth="'test:testData:edit'">
       <Icon icon="i-ant-design:plus-circle-outlined" /> {{ t('新增') }}
     </a-button>
@@ -15,7 +15,7 @@
   import { ref } from 'vue';
   import { useI18n } from '@jeesite/core/hooks/web/useI18n';
   import { Icon } from '@jeesite/core/components/Icon';
-  import { BasicTable, BasicColumn, useTable } from '@jeesite/core/components/Table';
+  import { BasicColumn, useBasicTable } from '@jeesite/core/components/Table';
   import { officeTreeData } from '@jeesite/core/api/sys/office';
   import { areaTreeData } from '@jeesite/core/api/sys/area';
   import { TestData } from '@jeesite/test/api/test/testData';
@@ -222,7 +222,7 @@
     },
   ];
 
-  const [registerTable, tableAction] = useTable<TestDataChild>({
+  const [BasicTable, tableAction] = useBasicTable<TestDataChild>({
     columns: tableColumns,
     actionColumn: {
       width: 60,

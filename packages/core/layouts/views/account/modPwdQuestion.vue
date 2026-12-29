@@ -8,7 +8,7 @@
       <Alert :title="getPwdQuestionMsg" type="info" show-icon />
     </div>
     <div class="flex flex-col items-center justify-center bg-white py-8 pr-20">
-      <BasicForm @register="register" class="w-10/12" />
+      <BasicForm class="w-10/12" />
       <div class="mt-6 flex justify-center">
         <a-button @click="handleReset">
           <Icon icon="i-ant-design:undo-outlined" /> {{ t('common.resetText') }}
@@ -25,7 +25,7 @@
   import { useI18n } from '@jeesite/core/hooks/web/useI18n';
   import { Icon } from '@jeesite/core/components/Icon';
   import { PageWrapper } from '@jeesite/core/components/Page';
-  import { BasicForm, FormSchema, useForm } from '@jeesite/core/components/Form';
+  import { FormSchema, useBasicForm } from '@jeesite/core/components/Form';
   import { useMessage } from '@jeesite/core/hooks/web/useMessage';
   import { infoSavePqa, userInfo } from '@jeesite/core/api/sys/user';
   import { Alert } from 'antdv-next';
@@ -156,7 +156,7 @@
     },
   ];
 
-  const [register, { validate, resetFields, setFieldsValue }] = useForm({
+  const [BasicForm, { validate, resetFields, setFieldsValue }] = useBasicForm({
     size: 'large',
     labelWidth: 180,
     showActionButtonGroup: false,

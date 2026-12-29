@@ -18,7 +18,7 @@
     </template>
     <Tabs v-model:activeKey="activeKey" :tabPlacement="'start'">
       <TabPane key="1" :forceRender="true" tab="基本信息">
-        <BasicForm @register="registerForm1">
+        <BasicForm1>
           <template #remarks="{ model, field }">
             <WangEditor
               v-model:value="model[field]"
@@ -27,12 +27,12 @@
               :height="300"
             />
           </template>
-        </BasicForm>
+        </BasicForm1>
       </TabPane>
       <TabPane key="2" :forceRender="true" tab="详细信息">
-        <BasicForm @register="registerForm2">
+        <BasicForm2>
           <template #testDataChildList>
-            <BasicTable @register="registerTestDataChildTable" @row-click="handleTestDataChildRowClick">
+            <BasicTestDataChildTable @row-click="handleTestDataChildRowClick">
               <template #testDataChildUpload="{ record: childRecord }">
                 <BasicUpload
                   v-model:value="childRecord.dataMap"
@@ -43,12 +43,12 @@
                   :size="'small'"
                 />
               </template>
-            </BasicTable>
+            </BasicTestDataChildTable>
             <a-button class="mt-2" @click="handleTestDataChildAdd" v-auth="'test:testData:edit'">
               <Icon icon="i-ant-design:plus-circle-outlined" /> {{ t('新增') }}
             </a-button>
           </template>
-        </BasicForm>
+        </BasicForm2>
       </TabPane>
     </Tabs>
   </BasicDrawer>
@@ -60,8 +60,8 @@
   import { useMessage } from '@jeesite/core/hooks/web/useMessage';
   import { router } from '@jeesite/core/router';
   import { Icon } from '@jeesite/core/components/Icon';
-  import { BasicForm, FormSchema, useForm } from '@jeesite/core/components/Form';
-  import { BasicTable, useTable } from '@jeesite/core/components/Table';
+  import { FormSchema, useBasicForm } from '@jeesite/core/components/Form';
+  import { useBasicTable } from '@jeesite/core/components/Table';
   import { BasicDrawer, useDrawerInner } from '@jeesite/core/components/Drawer';
   import { TestData, testDataSave, testDataForm } from '@jeesite/test/api/test/testData';
   import { TestDataChild } from '@jeesite/test/api/test/testDataChild';
@@ -256,13 +256,13 @@
     },
   ];
 
-  const [registerForm1, formAction1] = useForm<TestData>({
+  const [BasicForm1, formAction1] = useBasicForm<TestData>({
     labelWidth: 120,
     schemas: inputFormSchemas1,
     baseColProps: { md: 24, lg: 12 },
   });
 
-  const [registerForm2, formAction2] = useForm<TestData>({
+  const [BasicForm2, formAction2] = useBasicForm<TestData>({
     labelWidth: 120,
     schemas: inputFormSchemas2,
     baseColProps: { md: 24, lg: 12 },
@@ -283,7 +283,7 @@
     return Object.assign(await formAction1.validate(), await formAction2.validate());
   }
 
-  const [registerTestDataChildTable, testDataChildTable] = useTable<TestDataChild>({
+  const [BasicTestDataChildTable, testDataChildTable] = useBasicTable<TestDataChild>({
     actionColumn: {
       width: 60,
       actions: (record: Recordable) => [

@@ -16,7 +16,7 @@
       <Icon :icon="getTitle.icon" class="m-1 pr-1" />
       <span> {{ getTitle.value }} </span>
     </template>
-    <BasicForm @register="registerForm">
+    <BasicForm>
       <template #remarks="{ model, field }">
         <WangEditor
           v-model:value="model[field]"
@@ -26,7 +26,7 @@
         />
       </template>
       <template #testDataChildList>
-        <BasicTable @register="registerTestDataChildTable" @row-click="handleTestDataChildRowClick">
+        <BasicTestDataChildTable @row-click="handleTestDataChildRowClick">
           <template #testDataChildUpload="{ record: childRecord }">
             <BasicUpload
               v-model:value="childRecord.dataMap"
@@ -37,7 +37,7 @@
               :size="'small'"
             />
           </template>
-        </BasicTable>
+        </BasicTestDataChildTable>
         <a-button class="mt-2" @click="handleTestDataChildAdd" v-auth="'test:testData:edit'">
           <Icon icon="i-ant-design:plus-circle-outlined" /> {{ t('新增') }}
         </a-button>
@@ -51,8 +51,8 @@
   import { useMessage } from '@jeesite/core/hooks/web/useMessage';
   import { router } from '@jeesite/core/router';
   import { Icon } from '@jeesite/core/components/Icon';
-  import { BasicForm, FormSchema, useForm } from '@jeesite/core/components/Form';
-  import { BasicTable, useTable } from '@jeesite/core/components/Table';
+  import { FormSchema, useBasicForm } from '@jeesite/core/components/Form';
+  import { useBasicTable } from '@jeesite/core/components/Table';
   import { BasicModal, useModalInner } from '@jeesite/core/components/Modal';
   import { TestData, testDataSave, testDataForm } from '@jeesite/test/api/test/testData';
   import { TestDataChild } from '@jeesite/test/api/test/testDataChild';
@@ -272,13 +272,13 @@
     },
   ];
 
-  const [registerForm, { resetFields, setFieldsValue, validate }] = useForm<TestData>({
+  const [BasicForm, { resetFields, setFieldsValue, validate }] = useBasicForm<TestData>({
     labelWidth: 120,
     schemas: inputFormSchemas,
     baseColProps: { md: 24, lg: 12 },
   });
 
-  const [registerTestDataChildTable, testDataChildTable] = useTable<TestDataChild>({
+  const [BasicTestDataChildTable, testDataChildTable] = useBasicTable<TestDataChild>({
     actionColumn: {
       width: 60,
       actions: (record: TestDataChild) => [

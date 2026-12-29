@@ -16,7 +16,7 @@
       <Icon :icon="getTitle.icon" class="m-1 pr-1" />
       <span> {{ getTitle.value }} </span>
     </template>
-    <BasicForm @register="registerForm">
+    <BasicForm>
       <template #viewConfigHelp>
         <div class="mx-2 mb-3">
           <Alert
@@ -36,7 +36,7 @@
   import { useMessage } from '@jeesite/core/hooks/web/useMessage';
   import { router } from '@jeesite/core/router';
   import { Icon } from '@jeesite/core/components/Icon';
-  import { BasicForm, FormSchema, useForm } from '@jeesite/core/components/Form';
+  import { FormSchema, useBasicForm } from '@jeesite/core/components/Form';
   import { BasicDrawer, useDrawerInner } from '@jeesite/core/components/Drawer';
   import { Category, categorySave, categoryForm, categoryTreeData } from '@jeesite/cms/api/cms/category';
   import { Alert } from 'antdv-next';
@@ -287,7 +287,7 @@
     },
   ];
 
-  const [registerForm, { resetFields, setFieldsValue, updateSchema, validate }] = useForm<Category>({
+  const [BasicForm, { resetFields, setFieldsValue, updateSchema, validate }] = useBasicForm<Category>({
     labelWidth: 140,
     schemas: inputFormSchemas,
     baseColProps: { md: 24, lg: 12 },

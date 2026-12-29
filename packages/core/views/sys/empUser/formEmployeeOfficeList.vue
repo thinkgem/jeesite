@@ -5,22 +5,22 @@
 -->
 <template>
   <div>
-    <BasicTable @register="registerTable" @row-click="handleRowClick" />
+    <BasicTable @row-click="handleRowClick" />
     <a-button class="mt-2" @click="handleRowAdd" v-auth="'sys:empUser:edit'">
       <Icon icon="i-ant-design:plus-circle-outlined" /> {{ t('新增') }}
     </a-button>
   </div>
 </template>
 <script lang="ts" setup>
+  import { Ref, ref } from 'vue';
   import { useI18n } from '@jeesite/core/hooks/web/useI18n';
   import { Icon } from '@jeesite/core/components/Icon';
-  import { BasicTable, useTable } from '@jeesite/core/components/Table';
+  import { useBasicTable } from '@jeesite/core/components/Table';
   import { officeTreeData } from '@jeesite/core/api/sys/office';
-  import { Ref } from 'vue';
 
   const { t } = useI18n('sys.empUser');
 
-  const [registerTable, tableAction] = useTable({
+  const [BasicTable, tableAction] = useBasicTable({
     actionColumn: {
       width: 60,
       actions: (record: Recordable) => [
@@ -80,7 +80,7 @@
     return tableList;
   }
 
-  async function setTableData(data: Recordable, ctrlPermi: Ref<string>, postListOptions: Recordable) {
+  async function setTableData(data: Recordable, ctrlPermi: Ref<string>, postListOptions: Recordable[]) {
     tableAction.setColumns([
       {
         title: t('附属机构'),

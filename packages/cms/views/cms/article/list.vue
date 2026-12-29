@@ -5,7 +5,7 @@
 -->
 <template>
   <div>
-    <BasicTable @register="registerTable">
+    <BasicTable>
       <template #tableTitle>
         <Icon :icon="getTitle.icon" class="m-1 pr-1" />
         <span> {{ getTitle.value }} </span>
@@ -37,7 +37,7 @@
   import { useGo } from '@jeesite/core/hooks/web/usePage';
   import { router } from '@jeesite/core/router';
   import { Icon } from '@jeesite/core/components/Icon';
-  import { BasicTable, BasicColumn, useTable } from '@jeesite/core/components/Table';
+  import { BasicColumn, useBasicTable } from '@jeesite/core/components/Table';
   import { Article, articleList } from '@jeesite/cms/api/cms/article';
   import { articleDelete, articleListData } from '@jeesite/cms/api/cms/article';
   import { articleDisable, articleEnable } from '@jeesite/cms/api/cms/article';
@@ -208,7 +208,7 @@
     ],
   };
 
-  const [registerTable, { reload, getForm, updateColumn }] = useTable<Article>({
+  const [BasicTable, { reload, getForm, updateColumn }] = useBasicTable<Article>({
     api: articleListData,
     beforeFetch: (params) => {
       return params;

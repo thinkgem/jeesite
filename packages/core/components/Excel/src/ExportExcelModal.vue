@@ -1,12 +1,12 @@
 <template>
   <BasicModal v-bind="$attrs" :title="t('component.excel.exportModalTitle')" @ok="handleOk" @register="registerModal">
-    <BasicForm :labelWidth="100" :schemas="schemas" :showActionButtonGroup="false" @register="registerForm" />
+    <BasicForm :labelWidth="100" :schemas="schemas" :showActionButtonGroup="false" />
   </BasicModal>
 </template>
 <script lang="ts" setup name="ExportExcelModal">
   import type { ExportModalResult } from './typing';
   import { BasicModal, useModalInner } from '@jeesite/core/components/Modal';
-  import { BasicForm, FormSchema, useForm } from '@jeesite/core/components/Form';
+  import { FormSchema, useBasicForm } from '@jeesite/core/components/Form';
 
   import { useI18n } from '@jeesite/core/hooks/web/useI18n';
 
@@ -54,7 +54,7 @@
     },
   ];
 
-  const [registerForm, { validateFields }] = useForm();
+  const [BasicForm, { validateFields }] = useBasicForm();
   const [registerModal, { closeModal }] = useModalInner();
 
   async function handleOk() {

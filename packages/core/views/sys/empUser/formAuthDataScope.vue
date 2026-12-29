@@ -16,7 +16,7 @@
       <Icon :icon="getTitle.icon" class="m-1 pr-1" />
       <span> {{ getTitle.value }} </span>
     </template>
-    <BasicForm @register="registerForm">
+    <BasicForm>
       <template #dataScopeTrees>
         <CustomDataScope ref="customDataScopeRef" :api="ctrlDataTreeData" />
       </template>
@@ -30,7 +30,7 @@
   import { useLocaleStore } from '@jeesite/core/store/modules/locale';
   import { router } from '@jeesite/core/router';
   import { Icon } from '@jeesite/core/components/Icon';
-  import { BasicForm, FormSchema, useForm } from '@jeesite/core/components/Form';
+  import { FormSchema, useBasicForm } from '@jeesite/core/components/Form';
   import { BasicDrawer, useDrawerInner } from '@jeesite/core/components/Drawer';
   import { formAuthDataScope, ctrlDataTreeData, saveAuthDataScope } from '@jeesite/core/api/sys/empUser';
   import CustomDataScope from '../role/components/CustomDataScope.vue';
@@ -79,7 +79,7 @@
     },
   ];
 
-  const [registerForm, { resetFields, setFieldsValue, validate }] = useForm({
+  const [BasicForm, { resetFields, setFieldsValue, validate }] = useBasicForm({
     schemas: inputFormSchemas,
     baseColProps: { md: 24, lg: 12 },
     labelWidth: 120,

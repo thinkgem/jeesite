@@ -5,7 +5,7 @@
 -->
 <template>
   <div>
-    <BasicTable @register="registerTable">
+    <BasicTable>
       <template #tableTitle>
         <Icon :icon="getTitle.icon" class="m-1 pr-1" />
         <span> {{ getTitle.value }} </span>
@@ -25,7 +25,7 @@
   // import { useMessage } from '@jeesite/core/hooks/web/useMessage';
   import { router } from '@jeesite/core/router';
   import { Icon } from '@jeesite/core/components/Icon';
-  import { BasicTable, BasicColumn, useTable } from '@jeesite/core/components/Table';
+  import { BasicColumn, useBasicTable } from '@jeesite/core/components/Table';
   import { logListData } from '@jeesite/core/api/sys/log';
   import { officeTreeData } from '@jeesite/core/api/sys/office';
   import { useDrawer } from '@jeesite/core/components/Drawer';
@@ -202,7 +202,7 @@
   ];
 
   const [registerDrawer, { openDrawer }] = useDrawer();
-  const [registerTable, { reload /*, getForm*/ }] = useTable({
+  const [BasicTable, { reload /*, getForm*/ }] = useBasicTable({
     api: logListData,
     beforeFetch: (params) => {
       // 查询前增加默认条件（例子）

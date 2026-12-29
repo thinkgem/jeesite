@@ -4,11 +4,11 @@
  * @author ThinkGem
 -->
 <template>
-  <BasicForm @register="registerForm" />
+  <BasicForm />
 </template>
 <script lang="ts" setup name="ViewsCmsArticleFormOther">
   import { useI18n } from '@jeesite/core/hooks/web/useI18n';
-  import { BasicForm, FormSchema, useForm } from '@jeesite/core/components/Form';
+  import { FormSchema, useBasicForm } from '@jeesite/core/components/Form';
   import { Article } from '@jeesite/cms/api/cms/article';
   import { officeTreeData } from '@jeesite/core/api/sys/office';
   import type { NamePath } from 'antdv-next/dist/form/types';
@@ -52,7 +52,7 @@
     },
   ];
 
-  const [registerForm, { resetFields, setFieldsValue, validate }] = useForm<Article>({
+  const [BasicForm, { resetFields, setFieldsValue, validate }] = useBasicForm<Article>({
     labelWidth: 130,
     schemas: inputFormSchemas,
     baseColProps: { md: 24, lg: 12 },

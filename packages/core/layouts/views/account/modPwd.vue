@@ -8,7 +8,7 @@
       <Alert :title="getModifyPasswordMsg" type="info" show-icon />
     </div>
     <div class="flex flex-col items-center justify-center bg-white py-8 pr-20">
-      <BasicForm @register="register" class="w-9/12" />
+      <BasicForm class="w-9/12" />
       <div class="mt-6 flex justify-center">
         <a-button @click="resetFields">
           <Icon icon="i-ant-design:undo-outlined" /> {{ t('common.resetText') }}
@@ -26,7 +26,7 @@
   import { useI18n } from '@jeesite/core/hooks/web/useI18n';
   import { Icon } from '@jeesite/core/components/Icon';
   import { PageWrapper } from '@jeesite/core/components/Page';
-  import { BasicForm, FormSchema, useForm } from '@jeesite/core/components/Form';
+  import { FormSchema, useBasicForm } from '@jeesite/core/components/Form';
   import { useMessage } from '@jeesite/core/hooks/web/useMessage';
   import { infoSavePwd } from '@jeesite/core/api/sys/user';
   import { useUserStore } from '@jeesite/core/store/modules/user';
@@ -89,7 +89,7 @@
     },
   ];
 
-  const [register, { validate, resetFields }] = useForm({
+  const [BasicForm, { validate, resetFields }] = useBasicForm({
     size: 'large',
     labelWidth: 150,
     showActionButtonGroup: false,

@@ -5,7 +5,7 @@
 -->
 <template>
   <div>
-    <BasicTable @register="registerTable" @fetch-success="fetchSuccess">
+    <BasicTable @fetch-success="fetchSuccess">
       <template #tableTitle>
         <Icon :icon="getTitle.icon" class="m-1 pr-1" />
         <span> {{ getTitle.value }} </span>
@@ -37,7 +37,7 @@
   import { useMessage } from '@jeesite/core/hooks/web/useMessage';
   import { router } from '@jeesite/core/router';
   import { Icon } from '@jeesite/core/components/Icon';
-  import { BasicTable, BasicColumn, useTable } from '@jeesite/core/components/Table';
+  import { BasicColumn, useBasicTable } from '@jeesite/core/components/Table';
   import { bizCategoryDelete, bizCategoryListData } from '@jeesite/dbm/api/biz/bizCategory';
   import { bizCategoryDisable, bizCategoryEnable } from '@jeesite/dbm/api/biz/bizCategory';
   import { useModal } from '@jeesite/core/components/Modal';
@@ -178,7 +178,7 @@
   };
 
   const [registerModal, { openModal }] = useModal();
-  const [registerTable, { reload, expandAll, collapseAll, expandCollapse, getForm }] = useTable({
+  const [BasicTable, { reload, expandAll, collapseAll, expandCollapse, getForm }] = useBasicTable({
     api: bizCategoryListData,
     beforeFetch: (params) => {
       return params;

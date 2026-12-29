@@ -24,7 +24,7 @@
         <Icon icon="i-ant-design:bug-outlined" /> {{ t('确认并生成代码') }}
       </a-button>
     </template>
-    <BasicForm @register="registerForm">
+    <BasicForm>
       <template #genBaseDir>
         <SpaceCompact class="w-full">
           <Input v-model:value="genBaseDir" />
@@ -55,7 +55,7 @@
   import { useMessage } from '@jeesite/core/hooks/web/useMessage';
   import { router } from '@jeesite/core/router';
   import { Icon } from '@jeesite/core/components/Icon';
-  import { BasicForm, FormSchema, useForm } from '@jeesite/core/components/Form';
+  import { FormSchema, useBasicForm } from '@jeesite/core/components/Form';
   import { BasicDrawer, useDrawerInner } from '@jeesite/core/components/Drawer';
   import { Module, moduleSave, moduleForm, moduleDownloadCode } from '@jeesite/core/api/sys/module';
   import { Dropdown, DropMenu } from '@jeesite/core/components/Dropdown';
@@ -235,7 +235,7 @@
     },
   ];
 
-  const [registerForm, { resetFields, setFieldsValue, updateSchema, validate, getFieldsValue }] = useForm({
+  const [BasicForm, { resetFields, setFieldsValue, updateSchema, validate, getFieldsValue }] = useBasicForm({
     labelWidth: 140,
     schemas: inputFormSchemas,
     baseColProps: { md: 24, lg: 12 },

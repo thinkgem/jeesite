@@ -16,7 +16,7 @@
       <Icon :icon="getTitle.icon" class="m-1 pr-1" />
       <span> {{ getTitle.value }} </span>
     </template>
-    <BasicForm @register="registerForm" />
+    <BasicForm />
   </BasicDrawer>
 </template>
 <script lang="ts" setup name="ViewsSysDictTypeForm">
@@ -25,7 +25,7 @@
   import { useMessage } from '@jeesite/core/hooks/web/useMessage';
   import { router } from '@jeesite/core/router';
   import { Icon } from '@jeesite/core/components/Icon';
-  import { BasicForm, FormSchema, useForm } from '@jeesite/core/components/Form';
+  import { FormSchema, useBasicForm } from '@jeesite/core/components/Form';
   import { BasicDrawer, useDrawerInner } from '@jeesite/core/components/Drawer';
   import { DictType, checkDictType, dictTypeSave, dictTypeForm } from '@jeesite/core/api/sys/dictType';
 
@@ -104,7 +104,7 @@
     },
   ];
 
-  const [registerForm, { resetFields, setFieldsValue, validate }] = useForm({
+  const [BasicForm, { resetFields, setFieldsValue, validate }] = useBasicForm({
     schemas: inputFormSchemas,
     baseColProps: { md: 24, lg: 24 },
     labelWidth: 120,

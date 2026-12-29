@@ -5,7 +5,7 @@
 -->
 <template>
   <div>
-    <BasicTable @register="registerTable" @fetch-success="fetchSuccess">
+    <BasicTable @fetch-success="fetchSuccess">
       <template #tableTitle>
         <Icon :icon="getTitle.icon" class="m-1 pr-1" />
         <span> {{ getTitle.value }} </span>
@@ -42,7 +42,7 @@
   import { router } from '@jeesite/core/router';
   import { Icon } from '@jeesite/core/components/Icon';
   import { useQuery } from '@jeesite/core/hooks/web/usePage';
-  import { BasicTable, BasicColumn, BasicTableProps, useTable } from '@jeesite/core/components/Table';
+  import { BasicColumn, BasicTableProps, useBasicTable } from '@jeesite/core/components/Table';
   import { FormProps } from '@jeesite/core/components/Form';
   import {
     dbmFixTreeData,
@@ -137,7 +137,7 @@
     ],
   };
 
-  const [registerTable, { reload, expandAll, collapseAll, expandCollapse, setProps, getForm }] = useTable({
+  const [BasicTable, { reload, expandAll, collapseAll, expandCollapse, setProps, getForm }] = useBasicTable({
     api: dbmTreeListData,
     beforeFetch: (params) => {
       params['__entityId'] = record.value.__entityId;

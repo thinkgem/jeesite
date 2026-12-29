@@ -5,7 +5,7 @@
 -->
 <template>
   <div class="pt-2">
-    <BasicForm @register="registerForm">
+    <BasicForm>
       <template #dataScopeTrees>
         <CustomDataScope ref="customDataScopeRef" :api="roleCtrlDataTreeData" />
       </template>
@@ -16,7 +16,7 @@
   import { ref, shallowRef } from 'vue';
   import { useI18n } from '@jeesite/core/hooks/web/useI18n';
   // import { useMessage } from '@jeesite/core/hooks/web/useMessage';
-  import { BasicForm, FormSchema, useForm } from '@jeesite/core/components/Form';
+  import { FormSchema, useBasicForm } from '@jeesite/core/components/Form';
   import { roleCtrlDataTreeData } from '@jeesite/core/api/sys/role';
   import { propTypes } from '@jeesite/core/utils/propTypes';
   import CustomDataScope from './CustomDataScope.vue';
@@ -111,7 +111,7 @@
     },
   ];
 
-  const [registerForm, { resetFields, setFieldsValue, getFieldsValue, validate }] = useForm({
+  const [BasicForm, { resetFields, setFieldsValue, getFieldsValue, validate }] = useBasicForm({
     labelWidth: 120,
     schemas: inputFormSchemas,
     baseColProps: { md: 24, lg: 12 },

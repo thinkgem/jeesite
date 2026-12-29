@@ -5,9 +5,9 @@
 -->
 <template>
   <div class="pt-2">
-    <BasicForm @register="registerForm">
+    <BasicForm>
       <template #dataScopeTable>
-        <BasicTable @register="registerTable" @row-click="handleRowClick" />
+        <BasicTable @row-click="handleRowClick" />
         <a-button class="mt-2" @click="handleRowAdd" v-auth="'sys:role:edit'">
           <Icon icon="i-ant-design:plus-circle-outlined" /> {{ t('新增') }}
         </a-button>
@@ -34,8 +34,8 @@
   import { useI18n } from '@jeesite/core/hooks/web/useI18n';
   // import { useMessage } from '@jeesite/core/hooks/web/useMessage';
   import { Icon } from '@jeesite/core/components/Icon';
-  import { BasicForm, FormSchema, useForm } from '@jeesite/core/components/Form';
-  import { BasicTable, useTable } from '@jeesite/core/components/Table';
+  import { FormSchema, useBasicForm } from '@jeesite/core/components/Form';
+  import { useBasicTable } from '@jeesite/core/components/Table';
 
   const { t } = useI18n('sys.role');
   // const { showMessage } = useMessage();
@@ -72,13 +72,13 @@
     },
   ];
 
-  const [registerForm, { resetFields, setFieldsValue, getFieldsValue, validate }] = useForm({
+  const [BasicForm, { resetFields, setFieldsValue, getFieldsValue, validate }] = useBasicForm({
     labelWidth: 120,
     schemas: inputFormSchemas,
     baseColProps: { md: 24, lg: 12 },
   });
 
-  const [registerTable, tableAction] = useTable({
+  const [BasicTable, tableAction] = useBasicTable({
     columns: [
       {
         title: t('关系'),
