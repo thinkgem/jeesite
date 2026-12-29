@@ -325,10 +325,7 @@ VITE_LEGACY = true
     <BasicForm @register="registerForm">
       <!-- 定义表单控件插槽、个性化表单控件，如：这是一个表单子表插槽 -->
       <template #testDataChildList>
-        <BasicTable
-          @register="registerTestDataChildTable"
-          @row-click="handleTestDataChildRowClick"
-        />
+        <BasicTable @row-click="handleTestDataChildRowClick" />
         <!-- 子表新增按钮 -->
         <a-button class="mt-2" @click="handleTestDataChildAdd">
           <Icon icon="i-ant-design:plus-circle-outlined" /> {{ t('新增') }}
@@ -451,7 +448,7 @@ VITE_LEGACY = true
   });
 
   // 当前表单子表格定义
-  const [registerTestDataChildTable, testDataChildTable] = useTable({
+  const [BasicTable, testDataChildTable] = useTable({
     actionColumn: {  // 子表的操作列定义
       width: 60,     // 操作列宽度
       actions: (record: Recordable) => [
@@ -599,7 +596,7 @@ VITE_LEGACY = true
 <template>
   <div>
     <!-- 表格组件 -->
-    <BasicTable @register="registerTable">
+    <BasicTable>
       <!-- 表格标题插槽 -->
       <template #tableTitle>
         <Icon :icon="getTitle.icon" class="m-1 pr-1" />
@@ -732,7 +729,7 @@ VITE_LEGACY = true
   const [registerDrawer, { openDrawer }] = useDrawer();
 
   // 表格定义
-  const [registerTable, { reload }] = useTable({
+  const [BasicTable, { reload }] = useBasicTable({
     api: testDataListData,     // 表格数据源 API
     beforeFetch: (params) => {
       return params;           // API 提交之前的参数修改
