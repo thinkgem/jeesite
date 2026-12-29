@@ -13,7 +13,7 @@
 -->
 <template>
   <div>
-    <BasicTable @register="registerTable" @row-click="handleRowClick" />
+    <BasicTable @row-click="handleRowClick" />
     <% if(table.tplCategory != 'query'){ %>
     <a-button class="mt-2" @click="handleRowAdd" v-auth="'${permissionPrefix}:edit'">
       <Icon icon="i-ant-design:plus-circle-outlined" /> {{ t('新增') }}
@@ -25,7 +25,7 @@
   import { ref } from 'vue';
   import { useI18n } from '@jeesite/core/hooks/web/useI18n';
   import { Icon } from '@jeesite/core/components/Icon';
-  import { BasicTable, BasicColumn, useTable } from '@jeesite/core/components/Table';
+  import { BasicColumn, useBasicTable } from '@jeesite/core/components/Table';
   import { ${ParentClassName} } from '@jeesite/${moduleMinus}/api${modulePath}${subModulePath}/${funName}';
   import { ${ClassName} } from '@jeesite/${moduleMinus}/api${modulePath}${subModulePath}/${@StringUtils.uncap(table.classNameSimple)}';
   <%
@@ -167,7 +167,7 @@ for (c in table.columnList){
 <% } %>
   ];
 
-  const [registerTable, tableAction] = useTable<${ClassName}>({
+  const [BasicTable, tableAction] = useBasicTable<${ClassName}>({
     columns: tableColumns,
     actionColumn: {
       width: 60,

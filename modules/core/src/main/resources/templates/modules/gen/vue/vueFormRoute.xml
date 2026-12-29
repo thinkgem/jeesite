@@ -25,14 +25,13 @@
       <span> {{ getTitle.value }} </span>
     </template>
     <template #main>
-      <BasicForm @register="registerForm" />
+      <BasicForm />
     </template>
     <% for (child in table.childList){ %>
     <template #${@StringUtils.uncap(child.className)}>
-      <BasicForm @register="register${child.className}Form">
+      <Basic${child.className}Form>
         <template #${@StringUtils.uncap(child.classNameSimple)}List>
-          <BasicTable
-            @register="register${child.className}Table"
+          <Basic${child.className}Table
             @row-click="handle${child.className}RowClick"
           />
           <% if(table.tplCategory != 'query'){ %>
@@ -41,7 +40,7 @@
           </a-button>
           <% } %>
         </template>
-      </BasicForm>
+      </Basic${child.className}Form>
     </template>
     <% } %>
     <% if(toBoolean(table.optionMap['isBpmForm'])){ %>
@@ -70,9 +69,9 @@
   import { router } from '@jeesite/core/router';
   import { Icon } from '@jeesite/core/components/Icon';
   import { CollapseForm } from '@jeesite/core/components/CollapseForm';
-  import { BasicForm, FormSchema, useForm } from '@jeesite/core/components/Form';
+  import { FormSchema, useBasicForm } from '@jeesite/core/components/Form';
 <% if (table.childList.~size > 0){ %>
-  import { BasicTable, useTable } from '@jeesite/core/components/Table';
+  import { useBasicTable } from '@jeesite/core/components/Table';
 <% } %>
   import { ${ClassName}, ${className}Save, ${className}Form<% if(table.isTreeEntity){ %>, ${className}TreeData<% } %> } from '@jeesite/${moduleMinus}/api${modulePath}${subModulePath}/${funName}';
 <%
@@ -463,7 +462,7 @@ for (c in table.columnList){
   }
 }
 %>
-  const [registerForm, formAction] = useForm<${ClassName}>({
+  const [BasicForm, formAction] = useBasicForm<${ClassName}>({
     labelWidth: 120,
     schemas: inputFormSchemas,
     <% var formColNum = table.optionMap['formColNum']; %>
@@ -471,13 +470,13 @@ for (c in table.columnList){
   });
 <% for (child in table.childList){ %>
 
-  const [register${child.className}Form, ${@StringUtils.uncap(child.className)}Form] = useForm<${ClassName}>({
+  const [Basic${child.className}Form, ${@StringUtils.uncap(child.className)}Form] = useBasicForm<${ClassName}>({
     labelWidth: 120,
     schemas: input${child.className}FormSchemas,
     baseColProps: { md: 24, lg: 24 },
   });
 
-  const [register${child.className}Table, ${@StringUtils.uncap(child.classNameSimple)}Table] = useTable<${ClassName}>({
+  const [Basic${child.className}Table, ${@StringUtils.uncap(child.classNameSimple)}Table] = useBasicTable<${ClassName}>({
     actionColumn: {
       width: 60,
       actions: (record: ${ClassName}) => [
