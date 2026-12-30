@@ -4,7 +4,7 @@
  * @author Vben、ThinkGem
 -->
 <template>
-  <div :class="getClass" ref="wrapperRef">
+  <div :class="getClass" :style="attrs.style" ref="wrapperRef">
     <div ref="headerRef" v-if="getShowHeader" :class="['page-header', { 'page-header-ghost': ghost }]">
       <div class="page-header-heading">
         <div v-if="$slots.headerTitle" class="page-header-heading-title">
