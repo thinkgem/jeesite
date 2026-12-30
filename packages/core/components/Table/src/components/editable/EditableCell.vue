@@ -590,7 +590,7 @@
 
       .ant-select-single.ant-select-open {
         .ant-select-selection-item {
-          color: @text-color-base!important;
+          color: @text-color-base !important;
         }
       }
 

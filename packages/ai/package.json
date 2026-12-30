@@ -1,6 +1,6 @@
 {
   "name": "@jeesite/ai",
-  "version": "5.20.1",
+  "version": "5.21.0-dev",
   "private": true,
   "type": "module",
   "scripts": {
@@ -10,12 +10,7 @@
     "update:ncu": "ncu -u"
   },
   "dependencies": {
-    "@jeesite/framework-ai": "5.20.1-rel.1",
-    "qs": "6.16.2"
-  },
-  "devDependencies": {
-    "@vueuse/core": "14.4.0",
-    "@types/qs": "6.15.1"
+    "@jeesite/framework-ai": "5.20.1-rel.1"
   },
   "homepage": "https://jeesite.com",
   "repository": {

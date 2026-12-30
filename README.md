@@ -178,7 +178,7 @@ docker pull crpi-u3zm0t8trv68xpyx.cn-qingdao.personal.cr.aliyuncs.com/thinkgem/j
 
 * Windows
 ```cmd
-cmd /c "docker pull crpi-u3zm0t8trv68xpyx.cn-qingdao.personal.cr.aliyuncs.com/thinkgem/jeesite:latest && docker run --name js5 -p 8980:8980 -d -v %USERPROFILE%\jeesite/docker:/data crpi-u3zm0t8trv68xpyx.cn-qingdao.personal.cr.aliyuncs.com/thinkgem/jeesite:latest && docker logs -f js5"
+cmd /c "docker pull crpi-u3zm0t8trv68xpyx.cn-qingdao.personal.cr.aliyuncs.com/thinkgem/jeesite:latest && docker run --name js5 -p 8980:8980 -d -v %USERPROFILE%\jeesite\docker:/data crpi-u3zm0t8trv68xpyx.cn-qingdao.personal.cr.aliyuncs.com/thinkgem/jeesite:latest && docker logs -f js5"
 ```
 
 > 容器启动后，系统数据将持久化保存在本地 ~/jeesite/docker（Linux/macOS）或 %USERPROFILE%\jeesite\docker（Windows）目录中。
@@ -204,6 +204,8 @@ npm config set registry https://registry.npmmirror.com
 
 ```bash
 npm i -g pnpm
+# 升级
+pnpm self-update
 # 验证
 pnpm -v
 # 配置国内源

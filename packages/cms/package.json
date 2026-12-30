@@ -1,6 +1,6 @@
 {
   "name": "@jeesite/cms",
-  "version": "5.20.1",
+  "version": "5.21.0-dev",
   "private": true,
   "type": "module",
   "scripts": {
@@ -8,12 +8,6 @@
     "uninstall": "rimraf node_modules",
     "update:lock": "pnpm update",
     "update:ncu": "ncu -u"
-  },
-  "dependencies": {
-    "qs": "6.16.2"
-  },
-  "devDependencies": {
-    "@types/qs": "6.15.1"
   },
   "homepage": "https://jeesite.com",
   "repository": {
