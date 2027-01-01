@@ -5,8 +5,14 @@
     :class="{ bordered: props.bordered }"
     :style="getContainerStyle"
   >
-    <div v-if="props.allowFullscreen || $slots.rightTools" class="absolute right-5 z-10 pt-[4px]">
+    <div
+      v-if="props.allowFullscreen || props.showFindButton || $slots.rightTools"
+      class="absolute right-5 z-10 pt-[4px]"
+    >
       <slot name="rightTools"></slot>
+      <span v-if="props.showFindButton" class="mr-3 cursor-pointer" @click="openFind">
+        <Icon icon="i-ant-design:search-outlined" :title="t('搜索')" />
+      </span>
       <span v-if="props.allowFullscreen" @click="isFullScreen = !isFullScreen" class="cursor-pointer">
         <Icon
           :icon="isFullScreen ? `i-material-symbols:close-fullscreen` : `i-material-symbols:open-in-full`"
@@ -17,7 +23,7 @@
   </div>
 </template>
 <script lang="ts" setup name="MonacoEditor">
-  import { computed, nextTick, onMounted, ref, watch } from 'vue';
+  import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue';
   import 'monaco-editor/esm/nls.messages.zh-cn.js';
   import type { editor } from 'monaco-editor';
   import * as monaco from 'monaco-editor';
@@ -32,6 +38,7 @@
     theme?: 'vs-light' | 'vs-dark';
     value?: string;
     readonly?: boolean;
+    showFindButton?: boolean;
     allowFullscreen?: boolean;
     bordered?: boolean;
     height?: number;
@@ -39,14 +46,15 @@
 
   const props = withDefaults(defineProps<MonacoEditorProps>(), {
     config: () => ({
-      selectOnLineNumbers: true,
       minimap: { enabled: false },
       padding: { top: 5, bottom: 5 },
+      selectOnLineNumbers: true,
     }),
     language: 'json',
     lineNumbers: 'on',
     value: '',
     readonly: false,
+    showFindButton: true,
     theme: 'vs-light',
     allowFullscreen: true,
     bordered: true,
@@ -71,7 +79,7 @@
       lineNumbersMinChars: 4,
       readOnly: props.readonly,
       scrollBeyondLastLine: false,
-      theme: props.theme,
+      theme: appStore.getDarkMode === 'dark' ? 'vs-dark' : props.theme,
     });
 
     monacoEditor.onDidChangeModelContent(() => {
@@ -100,21 +108,44 @@
       { immediate: true },
     );
 
+    // 创建时已按当前主题初始化，仅主题实际变化时切换，避免挂载时重复 setTheme 引发闪动
     watch(
       () => appStore.getDarkMode,
-      async (value) => {
-        if (value === 'dark') {
-          monaco.editor.setTheme('vs-dark');
-        } else {
-          monaco.editor.setTheme('vs-light');
-        }
+      (value) => {
+        monaco.editor.setTheme(value === 'dark' ? 'vs-dark' : props.theme);
       },
-      { immediate: true },
+    );
+
+    // 高度变化时再同步行号与折叠，避免在 computed 中调用 updateOptions 触发重绘
+    watch(
+      () => props.height,
+      async () => {
+        await nextTick();
+        showHideLineNumber();
+      },
     );
 
     showHideLineNumber();
     // redoEditorHeight();
+    // 查找框按钮的 hover 提示在部分容器内会反复进出闪动，拦截 mouseover 不触发 Monaco hover 服务
+    editContainer.value?.addEventListener('mouseover', handleFindMouseOver, true);
   });
+
+  onBeforeUnmount(() => {
+    editContainer.value?.removeEventListener('mouseover', handleFindMouseOver, true);
+  });
+
+  function handleFindMouseOver(e: MouseEvent) {
+    const target = e.target as HTMLElement | null;
+    if (target?.closest('.find-widget')) {
+      e.stopPropagation();
+    }
+  }
+
+  /** 打开编辑器内置查找框（只读模式同样可用，替换功能由 Monaco 自动隐藏） */
+  function openFind() {
+    monacoEditor?.trigger('', 'actions.find', null);
+  }
 
   function setValue(text: string) {
     monacoEditor?.setValue(text || '');
@@ -157,7 +188,6 @@
     const style: any = {};
     if (props.height) {
       style.height = `${props.height}px`;
-      showHideLineNumber();
     }
     if (isFullScreen.value) {
       Object.assign(style, {
@@ -208,6 +238,11 @@
           border: 0;
         }
       }
+    }
+
+    // 匹配计数仅作展示，不响应悬浮，避免触发原生 title 与悬浮提示反复闪动
+    .find-widget .matchesCount {
+      pointer-events: none;
     }
   }
 
