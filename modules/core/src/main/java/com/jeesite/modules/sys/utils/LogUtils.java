@@ -144,14 +144,12 @@ public class LogUtils {
 			if (StringUtils.isBlank(log.getLogTitle())){
 				String permission = "";
 
-				if (this.targetData instanceof BaseEntity<?>){
-					BaseEntity<?> baseEntity = (BaseEntity<?>)this.targetData;
+				if (this.targetData instanceof BaseEntity<?> baseEntity){
 					log.setBizKey(baseEntity.getId());
 					log.setBizType(baseEntity.getClass().getSimpleName());
 				}
 
-				else if (handler instanceof HandlerMethod){
-					HandlerMethod hm = ((HandlerMethod)handler);
+				else if (handler instanceof HandlerMethod hm){
 					Method m = hm.getMethod();
 					// 获取权限字符串
 					RequiresPermissions rp = m.getAnnotation(RequiresPermissions.class);

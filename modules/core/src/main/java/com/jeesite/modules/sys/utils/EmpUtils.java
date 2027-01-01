@@ -254,12 +254,14 @@ public class EmpUtils {
 		}
 		getEmployeeOfficeList().forEach(e -> {
 			Office office2 = getOffice(e.getOfficeCode());
-			if (type.equals(office2.getOfficeType())){
-				list.add(office2.getParentCodes());
-			}else{
-				Office parent2 = office2.getParentByType(type);
-				if (parent2 != null){
-					list.add(parent2.getParentCodes());
+			if (office2 != null){
+				if (type.equals(office2.getOfficeType())){
+					list.add(office2.getParentCodes());
+				}else{
+					Office parent2 = office2.getParentByType(type);
+					if (parent2 != null){
+						list.add(parent2.getParentCodes());
+					}
 				}
 			}
 		});

@@ -37,6 +37,7 @@ import org.springframework.core.annotation.Order;
 
 import java.util.Collection;
 import java.util.Map;
+import java.util.Objects;
 
 /**
  * Shiro配置
@@ -55,8 +56,8 @@ public class ShiroAutoConfiguration {
 	@ConditionalOnMissingBean(name="shiroFilterProxy")
 	public FilterRegistrationBean<Filter> shiroFilterProxy(ShiroFilterFactoryBean shiroFilter) throws Exception {
 		FilterRegistrationBean<Filter> bean = new FilterRegistrationBean<>();
+		bean.setFilter(Objects.requireNonNull(shiroFilter.getObject()));
 		bean.setOrder(Ordered.HIGHEST_PRECEDENCE + 5000);
-		bean.setFilter(shiroFilter.getObject());
 		bean.addUrlPatterns("/*");
 		return bean;
 	}
