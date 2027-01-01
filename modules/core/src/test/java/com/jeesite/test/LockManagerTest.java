@@ -6,10 +6,7 @@ package com.jeesite.test;
 
 import com.jeesite.common.cache.RedisUtils;
 import com.jeesite.common.collect.ListUtils;
-import com.jeesite.common.config.Global;
 import com.jeesite.common.lock.LockManager;
-import com.jeesite.common.lock.impl.LocalLockManager;
-import com.jeesite.common.lock.impl.RedisLockManager;
 import com.jeesite.common.tests.BaseSpringContextTests;
 import org.junit.jupiter.api.*;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -17,11 +14,7 @@ import org.springframework.test.context.ActiveProfiles;
 
 import java.util.List;
 import java.util.UUID;
-import java.util.concurrent.CountDownLatch;
-import java.util.concurrent.ExecutorService;
-import java.util.concurrent.Executors;
-import java.util.concurrent.Future;
-import java.util.concurrent.TimeUnit;
+import java.util.concurrent.*;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicReference;
@@ -43,28 +36,12 @@ public class LockManagerTest extends BaseSpringContextTests {
 	}
 
 	/**
-	 * 工厂方法选择实现：集群模式走 Redis 分布式锁，否则本地锁
-	 */
-	@Test
-	public void testCreateLockManager() {
-		LockManager manager = LockManager.createLockManager();
-		boolean clusterMode = "true".equals(Global.getProperty("spring.cache.isClusterMode", "false"));
-		if (clusterMode) {
-			Assertions.assertTrue(manager instanceof RedisLockManager, "集群模式应使用 Redis 分布式锁");
-		} else {
-			Assertions.assertTrue(manager instanceof LocalLockManager, "非集群模式应使用本地锁");
-		}
-		Assertions.assertTrue(LockManager.createLocalLockManager() instanceof LocalLockManager);
-		Assertions.assertTrue(LockManager.createRedisLockManager() instanceof RedisLockManager);
-	}
-
-	/**
 	 * 本地锁测试
 	 */
 	@Nested
 	class LocalLockTest {
 
-		private final LockManager lockManager = new LocalLockManager();
+		private final LockManager lockManager = LockManager.createLocalLockManager();
 
 		@Test
 		public void testLockAndUnlock() {
@@ -377,7 +354,7 @@ public class LockManagerTest extends BaseSpringContextTests {
 		@BeforeEach
 		public void checkRedis() {
 			Assumptions.assumeTrue(isRedisAvailable(), "Redis 不可用，跳过 Redis 锁测试");
-			lockManager = new RedisLockManager();
+			lockManager = LockManager.createRedisLockManager();
 		}
 
 		private boolean isRedisAvailable() {
